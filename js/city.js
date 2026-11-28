@@ -179,6 +179,7 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
   scene.add(sun);
 
   /* ---------- pieces: collected first, then turned into instanced meshes ---------- */
+  const tint = new THREE.Color();
   const solid = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0 });
   const glass = look.litGlass ? new THREE.MeshBasicMaterial() : new THREE.MeshStandardMaterial({ roughness: 0.12, metalness: 0.25 });
   if (look.warmWindows && glass.emissive) { glass.emissive.set('#ffb347'); glass.emissiveIntensity = 0.62; }   // lamps on inside
@@ -197,6 +198,26 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
     bulb: { geo: new THREE.BoxGeometry(1, 1, 1), mat: bulbMat, items: [] },
     lamp: { geo: new THREE.BoxGeometry(1, 1, 1), mat: lampMat, items: [] }
   };
+  /* Light thrown on the ground: soft shapes added on top of whatever is underneath, so they brighten it
+     the way a real lamp would. A round pool under a street lamp, a widening beam ahead of a headlight. */
+  function lightTexture(shade) {
+    const W = 64, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'), img = g.createImageData(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const a = Math.max(0, Math.min(1, shade((x + 0.5) / W * 2 - 1, 1 - (y + 0.5) / H)));
+      img.data.set([255, 255, 255, Math.round(a * 255)], (y * W + x) * 4);
+    }
+    g.putImageData(img, 0, 0);
+    return new THREE.CanvasTexture(c);
+  }
+  const ramp = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const poolTex = lightTexture((u, v) => { const r = Math.hypot(u, v * 2 - 1); return Math.pow(Math.max(0, 1 - r), 1.6); });
+  const beamTex = lightTexture((u, v) => ramp(1, 0.55, Math.abs(u) / (0.38 + 0.62 * v)) * Math.pow(1 - v, 1.3) * ramp(0, 0.1, v));
+  const lightOnGround = map => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const poolMat = lightOnGround(poolTex), beamMat = lightOnGround(beamTex);
+  const flatGeo = new THREE.PlaneGeometry(1, 1); flatGeo.rotateX(-Math.PI / 2); flatGeo.rotateY(Math.PI);   // lies on the ground, far edge of the texture ahead (+z)
+  const HEADLAMPS = ['#fff6e0', '#fff6e0', '#fff6e0', '#ffe27a', '#bfe6ff', '#ffb35c'];   // mostly white, some yellow, light blue or orange
+  const dimmed = (c, f) => tint.set(c).multiplyScalar(f);
   const UP = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
   // Every piece is placed by the centre of its base. group ties it to a building so it can rise with it.
   const eul = new THREE.Euler();
@@ -495,10 +516,67 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
     const len = curve.getLength(), count = Math.ceil(len / 1.5);
     skyways.push({ curve, len, count, pts: curve.getSpacedPoints(count) });
   }
+  /* Ramps: each skyway has one, leaving the loop on a stretch where it heads out of town and coming down
+     beside one of the main roads, where it joins the road on the right-hand side, heading out of town. Each loop
+     takes a different road where it can. A ramp leaves its loop the way a real exit does: it starts as
+     a widening of the deck, runs alongside for a stretch, then curves away. */
+  const ramps = [], usedArms = new Set();
+  for (const sw of skyways) {
+    let best = null;
+    /* Where to leave: where the loop runs fairly straight and away from town for the length of the exit,
+       finishing near the edge of town, so the ramp can peel off gently instead of on a bend. */
+    const tA = new THREE.Vector3(), tB = new THREE.Vector3(), ahead = Math.round(40 / (sw.len / sw.count));
+    sw.pts.forEach((a, i) => {
+      if (i === sw.count) return;
+      sw.curve.getTangentAt(i / sw.count, tA);
+      [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach((u, arm) => {
+        const out = a.x * u[0] + a.z * u[1], side = -a.x * u[1] + a.z * u[0];   // along the road, and to its right
+        if (out < 30) return;
+        const dir = tA.x * u[0] + tA.z * u[1] >= 0 ? 1 : -1;
+        const end = sw.pts[((i + dir * ahead) % sw.count + sw.count) % sw.count];
+        if (end.x * u[0] + end.z * u[1] < HALF - 15) return;
+        let worst = 1;                                    // how squarely the loop heads away from town, at its worst along the exit
+        for (let k = 0; k <= 5; k++) {
+          const j = ((i + dir * Math.round(k * ahead / 5)) % sw.count + sw.count) % sw.count;
+          sw.curve.getTangentAt(j / sw.count, tB);
+          worst = Math.min(worst, dir * (tB.x * u[0] + tB.z * u[1]) / (Math.hypot(tB.x, tB.z) || 1));
+        }
+        const cost = Math.abs(side - 5) * 0.5 + (1 - worst) * 150 + (usedArms.has(arm) ? 40 : 0);
+        if (!best || cost < best.cost) best = { cost, i, u, arm, out, side };
+      });
+    });
+    if (!best) continue;
+    usedArms.add(best.arm);
+    const { i, u } = best, S = sw.pts[i], r = [-u[1], u[0]];
+    const T = sw.curve.getTangentAt(i / sw.count).setY(0).normalize();
+    const dirT = T.x * u[0] + T.z * u[1] >= 0 ? 1 : -1;
+    T.multiplyScalar(dirT);
+    const at = (d, side, y) => new THREE.Vector3(u[0] * d + r[0] * side, y, u[1] * d + r[1] * side);
+    const s0 = (i / sw.count) * sw.len, TAPER = 36, WIDE = 3.4;
+    const toRoad = at(best.out + 60, 5, 0).sub(S);
+    const sgn = toRoad.x * -T.z + toRoad.z * T.x >= 0 ? 1 : -1;   // the side of the loop the ramp peels off to (+1 = right of travel)
+    const taper = [], tv = new THREE.Vector3();
+    for (let j = 0; j <= 12; j++) {                       // alongside the loop, edging out by one deck width
+      const sj = ((s0 + dirT * j * TAPER / 12) % sw.len + sw.len) % sw.len, f = j / 12, off = WIDE * f * f * (3 - 2 * f);
+      const P = sw.curve.getPointAt(sj / sw.len); sw.curve.getTangentAt(sj / sw.len, tv); tv.setY(0).normalize().multiplyScalar(dirT);
+      taper.push(P.add(new THREE.Vector3(-tv.z * off * sgn, 0, tv.x * off * sgn)));
+    }
+    const E = taper[12], h = E.y, outE = E.x * u[0] + E.z * u[1], sideE = E.x * r[0] + E.z * r[1];
+    const d2 = Math.max(outE, best.out) + 26 + Math.abs(sideE - 5) * 0.9, d4 = d2 + h * 6.5;
+    const curve = new THREE.CatmullRomCurve3([...taper, E.clone().addScaledVector(tv, 8), at(d2, 5, h - 2), at(d2 + h * 3, 5, h * 0.5),
+      at(d4, 5, 0.6), at(d4 + 12, 4.8, 0.22), at(d4 + 22, 4.2, 0.22)], false, 'centripetal');
+    const len = curve.getLength(), count = Math.ceil(len / 1.5), step = len / count;
+    /* While alongside, the loop has no edge lights on that side, so the two decks read as one wide road. */
+    const gapSide = sgn * dirT, gap = [];
+    for (let k = -1; k <= Math.ceil(TAPER / (sw.len / sw.count)) + 1; k++) gap.push(((i + dirT * k) % sw.count + sw.count) % sw.count);
+    (sw.gaps = sw.gaps || []).push({ side: gapSide, pieces: new Set(gap.map(g => (dirT > 0 ? g : (g - 1 + sw.count) % sw.count))) });
+    const ramp = { sw, s0, dirT, curve, len, count, pts: curve.getSpacedPoints(count), sgn, taper: TAPER };
+    ramps.push(ramp);
+  }
   /* The lowest skyway deck above a spot, or Infinity. */
   function skyAbove(x, z, r) {
     let y = Infinity;
-    for (const sw of skyways) for (const q2 of sw.pts) if (Math.abs(q2.x - x) < r + 3 && Math.abs(q2.z - z) < r + 3) y = Math.min(y, q2.y);
+    for (const sw of [...skyways, ...ramps]) for (const q2 of sw.pts) if (Math.abs(q2.x - x) < r + 3 && Math.abs(q2.z - z) < r + 3) y = Math.min(y, q2.y);
     return y;
   }
   /* How many floors fit under the skyway above, leaving room for roof details. */
@@ -631,14 +709,30 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
   /* Street lamps at the corners of every block, all year. They are lit after dusk and in the tech city,
      and show a plain unlit glass head in daytime. */
   const lampsLit = !!look.streetLamps || weatherName === 'tech';
+  const LAMP = weatherName === 'tech' ? '#f4f8ff' : '#ffd98a', lampSpots = [];
   for (const [x, z] of blocks) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
     const lx = x + a * 7.35, lz = z + b * 7.35;
     cyl(lx, TOP, lz, 0.12, 3.3, '#3a3f48');
     box(lx - a * 0.3, TOP + 3.2, lz - b * 0.3, 0.7, 0.12, 0.7, '#3a3f48');
-    if (lampsLit) put('lamp', lx - a * 0.3, TOP + 3.02, lz - b * 0.3, 0.5, 0.2, 0.5, weatherName === 'tech' ? '#29f0ff' : '#ffd98a');
+    if (lampsLit) { put('lamp', lx - a * 0.3, TOP + 3.02, lz - b * 0.3, 0.5, 0.2, 0.5, LAMP); lampSpots.push([lx - a * 0.3, lz - b * 0.3]); }
     else box(lx - a * 0.3, TOP + 3.02, lz - b * 0.3, 0.5, 0.2, 0.5, '#d9dee4');
   }
 
+  for (const ramp of ramps) {
+    const { count, sgn } = ramp, step = ramp.len / count;
+    let lastPillar = -99;
+    for (let m = 0; m < count; m++) {
+      const a = ramp.pts[m], b = ramp.pts[m + 1], dx = b.x - a.x, dz = b.z - a.z, dy = b.y - a.y;
+      const Lh = Math.hypot(dx, dz) || 1, L = Math.hypot(Lh, dy), yaw = Math.atan2(dx, dz), tilt = Math.atan2(-dy, Lh);
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, mz = (a.z + b.z) / 2, rx = -dz / Lh, rz = dx / Lh;
+      put('box', mx, my - 0.5, mz, 3.4, 0.5, L + 0.3, '#141a2b', -1, yaw, tilt);
+      const along = m * step, inner = -sgn;                // the ramp's edge facing the loop: lit only once they part
+      for (const sd of [-1, 1]) if (sd !== inner || along > ramp.taper + 3) put('lamp', mx + rx * 1.65 * sd, my - 0.06, mz + rz * 1.65 * sd, 0.16, 0.16, L + 0.3, '#ffeec8', -1, yaw, tilt);
+      if (m - lastPillar > 8 && a.y > 3 && Math.abs(a.x) > 4 && Math.abs(a.z) > 4 && Math.max(Math.abs(a.x), Math.abs(a.z)) > HALF + 4 && !nearTrack(a.x, a.z, 3)) {
+        cyl(a.x, 0, a.z, 0.45, a.y - 0.5, '#2a3350'); lastPillar = m;
+      }
+    }
+  }
   /* Skyway decks: a dark road with pale glowing edges, laid in short flat pieces along each loop.
      Pillars stand on the centre line of a street (between the two lanes, away from junctions and
      crossings) or out on the grass, so nothing on the ground drives or flies into them. */
@@ -648,7 +742,7 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
       const a = sw.pts[m], b = sw.pts[m + 1], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1;
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, mz = (a.z + b.z) / 2, yaw = Math.atan2(dx, dz), rx = -dz / L, rz = dx / L;
       box(mx, my - 0.5, mz, 3.4, 0.5, L + 0.3, '#141a2b', -1, yaw);
-      for (const sd of [-1, 1]) put('lamp', mx + rx * 1.65 * sd, my - 0.06, mz + rz * 1.65 * sd, 0.16, 0.16, L + 0.3, '#ffeec8', -1, yaw);
+      for (const sd of [-1, 1]) if (!(sw.gaps || []).some(g => g.side === sd && g.pieces.has(m))) put('lamp', mx + rx * 1.65 * sd, my - 0.06, mz + rz * 1.65 * sd, 0.16, 0.16, L + 0.3, '#ffeec8', -1, yaw);
       if (m - lastPillar < 4) continue;
       const inside = Math.abs(a.x) < HALF && Math.abs(a.z) < HALF;
       if (inside) {
@@ -660,18 +754,20 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
     }
   }
 
+  const nearRamp = (x, z, m) => ramps.some(R => R.pts.some(a => Math.abs(a.x - x) < m + 1.7 && Math.abs(a.z - z) < m + 1.7));
+
   /* ---------- the open ground around the city ----------
      Plain green with trees: a ring of them close to town, and more spread thinly out to the horizon. */
   for (let i = 0; i < 150; i++) {
     const far = rand() < 0.6, a = between(0, 6.28), dist = far ? between(HALF + 30, 520) : 0;
     let x = far ? Math.cos(a) * dist : between(-HALF - 17, HALF + 17), z = far ? Math.sin(a) * dist : between(-HALF - 17, HALF + 17);
     if (!far && Math.abs(x) < HALF + 4 && Math.abs(z) < HALF + 4) { if (rand() < 0.5) x = Math.sign(x || 1) * (HALF + between(5, 17)); else z = Math.sign(z || 1) * (HALF + between(5, 17)); }
-    if (Math.abs(x) < 6 || Math.abs(z) < 6 || nearTrack(x, z, 3.5)) continue;      // keep the roads and the railway clear
+    if (Math.abs(x) < 6 || Math.abs(z) < 6 || nearTrack(x, z, 3.5) || nearRamp(x, z, 1.5)) continue;      // keep the roads, ramps and railway clear
     tree(x, 0, z, -1, between(1, far ? 2.2 : 1.5));
   }
 
   /* ---------- turn the collected pieces into instanced meshes ---------- */
-  const tint = new THREE.Color(), rising = [];
+  const rising = [];
   for (const kind of Object.values(kinds)) {
     if (!kind.items.length) continue;
     const mesh = new THREE.InstancedMesh(kind.geo, kind.mat, kind.items.length);
@@ -682,6 +778,14 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
     kind.mesh = mesh;
   }
   const meshesRising = [...new Set(rising.map(r => r.mesh))];
+  const pools = new THREE.InstancedMesh(flatGeo, poolMat, Math.max(lampSpots.length, 1));
+  pools.visible = lampSpots.length > 0; pools.renderOrder = 1;
+  lampSpots.forEach(([x, z], i) => {
+    pools.setMatrixAt(i, new THREE.Matrix4().makeScale(9, 1, 9).setPosition(x, TOP + 0.03, z));
+    pools.setColorAt(i, dimmed(LAMP, weatherName === 'tech' ? 0.7 : 0.6));
+  });
+  if (lampSpots.length) pools.instanceColor.needsUpdate = true;
+  scene.add(pools);
   /* The lights twinkle: every so often a few of them dim or come back on. */
   const bulbs = kinds.bulb.mesh, bulbBase = bulbs ? bulbs.instanceColor.array.slice() : null;
   let twinkleAt = 0;
@@ -763,9 +867,10 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
   const vBody = new THREE.InstancedMesh(kinds.box.geo, solid, V), vGlass = new THREE.InstancedMesh(kinds.box.geo, glass, V);
   const vCargo = new THREE.InstancedMesh(kinds.box.geo, solid, V), vWheel = new THREE.InstancedMesh(wheelGeo, solid, V * 6);
   const lightMat = new THREE.MeshBasicMaterial(), vLight = new THREE.InstancedMesh(kinds.box.geo, lightMat, V * 4);
-  const vehicleMeshes = [vBody, vGlass, vCargo, vWheel, vLight];
-  for (const m of vehicleMeshes) { m.castShadow = m !== vLight; m.frustumCulled = false; scene.add(m); }
-  vLight.visible = !!look.headlights;
+  const vBeam = new THREE.InstancedMesh(flatGeo, beamMat, V); vBeam.renderOrder = 1;
+  const vehicleMeshes = [vBody, vGlass, vCargo, vWheel, vLight, vBeam];
+  for (const m of vehicleMeshes) { m.castShadow = m !== vLight && m !== vBeam; m.frustumCulled = false; scene.add(m); }
+  vLight.visible = vBeam.visible = !!look.headlights;
   fleet.forEach((type, n) => {
     const T = TYPES[type];
     let i, j, d;
@@ -778,7 +883,9 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
     vGlass.setColorAt(n, paint(C.glassDark));
     vCargo.setColorAt(n, paint(pick(CARGO_COLOURS)));
     for (let k = 0; k < 6; k++) vWheel.setColorAt(n * 6 + k, paint(C.tyre));
-    for (let k = 0; k < 4; k++) vLight.setColorAt(n * 4 + k, tint.set(k < 2 ? '#fff4c8' : '#ff2a2a'));
+    const lamp = anyPick(HEADLAMPS);
+    for (let k = 0; k < 4; k++) vLight.setColorAt(n * 4 + k, tint.set(k < 2 ? lamp : '#ff2a2a'));
+    vBeam.setColorAt(n, dimmed(lamp, 0.8));
   });
   for (const m of vehicleMeshes) m.instanceColor.needsUpdate = true;
 
@@ -809,7 +916,7 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
     const nd = v.plan || pickTurn(v);
     Object.assign(v, { pi: v.i, pj: v.j, pd: v.d, segLen: v.path.len, ti: ni, tj: nj, nd, mode: 'turn', s: 0, path: turnPath(ni, nj, v.d, nd) });
   }
-  const part = new THREE.Matrix4(), base = new THREE.Matrix4();
+  const part = new THREE.Matrix4(), part2 = new THREE.Matrix4(), base = new THREE.Matrix4();
   function setPart(mesh, index, size, at) { mesh.setMatrixAt(index, part.makeScale(size[0], size[1], size[2]).setPosition(at[0], at[1], at[2]).premultiply(base)); }
 
   /* ---------- traffic lights ----------
@@ -929,6 +1036,8 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
         const hx = T.w / 2 - 0.3, fz = T.len / 2 + 0.03;
         setPart(vLight, n * 4, [0.4, 0.26, 0.08], [-hx, T.lightsY, fz]); setPart(vLight, n * 4 + 1, [0.4, 0.26, 0.08], [hx, T.lightsY, fz]);
         setPart(vLight, n * 4 + 2, [0.36, 0.22, 0.08], [-hx, T.lightsY, -fz]); setPart(vLight, n * 4 + 3, [0.36, 0.22, 0.08], [hx, T.lightsY, -fz]);
+        const bl = v.type === 'car' ? 9 : 10.5;
+        setPart(vBeam, n, [T.w + 1.6, 1, bl], [0, 0.03, fz + bl / 2 - 0.3]);
       }
     });
     for (const m of vehicleMeshes) m.instanceMatrix.needsUpdate = true;
@@ -1035,6 +1144,7 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
       fliers.push({ sky: null, i, j, d, path, mode: 'seg', s: Math.random() * path.len, alt: 11 + Math.random() * 6, speed: 12 + Math.random() * 6, bob: Math.random() * 6 });
     }
     for (const sw of skyways) for (let m = 0; m < 4; m++) fliers.push({ sky: sw, dir: m % 2 ? 1 : -1, s: Math.random() * sw.len, speed: 13 + Math.random() * 5, bob: 0 });
+    for (const R of ramps) fliers.push({ sky: null, ramp: R, rs: Math.random() * R.len, rdir: Math.random() < 0.5 ? 1 : -1, speed: 13 + Math.random() * 5, bob: 0 });
   }
   function flyNext(f) {
     const ni = f.i + f.d[0], nj = f.j + f.d[1];
@@ -1048,20 +1158,43 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
   const flyGlowMat = new THREE.MeshBasicMaterial();
   const fBody = new THREE.InstancedMesh(kinds.box.geo, solid, Math.max(F, 1)), fGlass = new THREE.InstancedMesh(kinds.box.geo, glass, Math.max(F, 1));
   const fGlow = new THREE.InstancedMesh(kinds.box.geo, flyGlowMat, Math.max(F, 1) * 5);
-  const flyMeshes = [fBody, fGlass, fGlow];
+  /* Their light: a headlight beam on the deck ahead when on a skyway or ramp, and the underglow
+     lighting whatever is beneath them, the deck or, for the ones hovering over the streets, the road. */
+  const fBeam = new THREE.InstancedMesh(flatGeo, beamMat, Math.max(F, 1)), fPool = new THREE.InstancedMesh(flatGeo, poolMat, Math.max(F, 1));
+  fBeam.renderOrder = fPool.renderOrder = 1;
+  const flyMeshes = [fBody, fGlass, fGlow, fBeam, fPool];
   for (const m of flyMeshes) { m.frustumCulled = false; m.visible = F > 0; scene.add(m); }
   fBody.castShadow = true;
   fliers.forEach((f, n) => {
     fBody.setColorAt(n, paint(pick(CARS))); fGlass.setColorAt(n, tint.set('#1b2440'));
     const under = anyPick(['#29f0ff', '#ff3df2', '#7a5cff']);
-    [under, '#ff3df2', '#ff3df2', '#fff4c8', '#fff4c8'].forEach((c, k) => fGlow.setColorAt(n * 5 + k, tint.set(c)));
+    const lamp = anyPick(HEADLAMPS);
+    [under, '#ff3df2', '#ff3df2', lamp, lamp].forEach((c, k) => fGlow.setColorAt(n * 5 + k, tint.set(c)));
+    fBeam.setColorAt(n, dimmed(lamp, 0.8)); fPool.setColorAt(n, dimmed(under, 0.7));
   });
   if (F) for (const m of flyMeshes) m.instanceColor.needsUpdate = true;
   const flyPoint = new THREE.Vector3(), flyTangent = new THREE.Vector3();
   function placeFliers(dt, t) {
     fliers.forEach((f, n) => {
-      let x, y, z, yaw;
-      if (f.sky) {
+      let x, y, z, yaw, pitch = 0;
+      if (f.ramp) {                                       // down to the road, turn round at the bottom, and back up onto the loop
+        const R = f.ramp;
+        f.rs += f.rdir * f.speed * dt;
+        if (f.rs >= R.len) { f.rs = R.len; f.rdir = -1; }
+        else if (f.rs <= 0) { Object.assign(f, { ramp: null, sky: R.sw, dir: -R.dirT, s: R.s0 }); }
+      } else if (f.sky) {
+        const prev = f.s, step = f.speed * dt;
+        for (const R of ramps) if (R.sw === f.sky && f.dir === R.dirT && ((R.s0 - prev) * f.dir + f.sky.len) % f.sky.len < step && Math.random() < 0.5) {
+          Object.assign(f, { sky: null, ramp: R, rs: 0, rdir: 1 }); break;
+        }
+      }
+      if (f.ramp) {
+        const R = f.ramp, u = Math.min(1, Math.max(0, f.rs / R.len));
+        R.curve.getPointAt(u, flyPoint); R.curve.getTangentAt(u, flyTangent);
+        const tx = flyTangent.x * f.rdir, tz = flyTangent.z * f.rdir, ty = flyTangent.y * f.rdir, L = Math.hypot(tx, tz) || 1;
+        x = flyPoint.x + (-tz / L) * 0.85; z = flyPoint.z + (tx / L) * 0.85; y = flyPoint.y + 0.05; yaw = Math.atan2(tx, tz);
+        pitch = -Math.asin(Math.max(-1, Math.min(1, ty / Math.hypot(tx, ty, tz))));
+      } else if (f.sky) {
         f.s = (f.s + f.dir * f.speed * dt + f.sky.len) % f.sky.len;
         const u = f.s / f.sky.len;
         f.sky.curve.getPointAt(u, flyPoint); f.sky.curve.getTangentAt(u, flyTangent);
@@ -1073,13 +1206,20 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
         [x, z, yaw] = along(f.path, f.s);
         y = f.alt + Math.sin(t * 1.8 + f.bob) * 0.35;
       }
-      q.setFromAxisAngle(UP, yaw);
+      q.setFromEuler(eul.set(pitch, yaw, 0, 'YXZ'));
       base.compose(p.set(x, y, z), q, sc.set(1, 1, 1));
       setPart(fBody, n, [1.6, 0.55, 3.4], [0, 0.55, 0]);
       setPart(fGlass, n, [1.2, 0.45, 1.4], [0, 1.0, -0.2]);
       setPart(fGlow, n * 5, [1.3, 0.08, 2.8], [0, 0.24, 0]);
       setPart(fGlow, n * 5 + 1, [0.5, 0.3, 0.12], [-0.45, 0.55, -1.74]); setPart(fGlow, n * 5 + 2, [0.5, 0.3, 0.12], [0.45, 0.55, -1.74]);
       setPart(fGlow, n * 5 + 3, [0.36, 0.2, 0.08], [-0.5, 0.6, 1.74]); setPart(fGlow, n * 5 + 4, [0.36, 0.2, 0.08], [0.5, 0.6, 1.74]);
+      if (f.sky || f.ramp) {                              // driving on a deck: light it ahead and underneath
+        setPart(fBeam, n, [3.0, 1, 8], [0, 0.03, 5.4]);
+        setPart(fPool, n, [4.5, 1, 6], [0, 0.02, 0]);
+      } else {                                            // hovering: no beam, and the underglow reaches the road below
+        fBeam.setMatrixAt(n, nothing);
+        fPool.setMatrixAt(n, part.makeScale(8, 1, 9).premultiply(part2.makeRotationY(yaw)).setPosition(x, 0.24, z));
+      }
     });
     if (F) for (const m of flyMeshes) m.instanceMatrix.needsUpdate = true;
   }
@@ -1163,15 +1303,17 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
   const trBody = new THREE.InstancedMesh(kinds.box.geo, solid, TC), trGlass = new THREE.InstancedMesh(kinds.box.geo, glass, TC);
   const trRoof = new THREE.InstancedMesh(kinds.box.geo, solid, TC), trBogie = new THREE.InstancedMesh(kinds.box.geo, solid, TC * 2);
   const trCont = new THREE.InstancedMesh(kinds.box.geo, solid, TC), trLight = new THREE.InstancedMesh(kinds.box.geo, trLightMat, TC * 2);
-  const trainMeshes = [trBody, trGlass, trRoof, trBogie, trCont, trLight];
-  for (const m of trainMeshes) { m.castShadow = m !== trLight; m.frustumCulled = false; scene.add(m); }
-  trLight.visible = !!look.headlights;
+  const trBeam = new THREE.InstancedMesh(flatGeo, beamMat, TC); trBeam.renderOrder = 1;
+  const trainMeshes = [trBody, trGlass, trRoof, trBogie, trCont, trLight, trBeam];
+  for (const m of trainMeshes) { m.castShadow = m !== trLight && m !== trBeam; m.frustumCulled = false; scene.add(m); }
+  trLight.visible = trBeam.visible = !!look.headlights;
   function paintTrains() {
     let n = 0;
     for (const tr of trains) tr.cars.forEach((c, k) => {
       trBody.setColorAt(n, paint(c.colour)); trGlass.setColorAt(n, paint(C.glassDark)); trRoof.setColorAt(n, paint('#9aa0a8'));
       trBogie.setColorAt(n * 2, paint('#26262b')); trBogie.setColorAt(n * 2 + 1, paint('#26262b'));
       trCont.setColorAt(n, paint(c.cont || '#000000'));
+      trBeam.setColorAt(n, dimmed('#fff6e0', 0.8));
       trLight.setColorAt(n * 2, tint.set(k === 0 ? '#fff4c8' : '#ff2a2a')); trLight.setColorAt(n * 2 + 1, tint.set(k === 0 ? '#fff4c8' : '#ff2a2a'));
       n++;
     });
@@ -1192,7 +1334,7 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
       const hidden = !a || !b || (tr.kind === 'cargo' && !tr.active);
       const x = hidden ? 0 : (a[0] + b[0]) / 2, z = hidden ? 0 : (a[1] + b[1]) / 2;
       if (hidden || inTunnel(x, z) || Math.abs(x) > FAR_RAIL || Math.abs(z) > FAR_RAIL) {
-        for (const m of [trBody, trGlass, trRoof, trCont]) m.setMatrixAt(n, nothing);
+        for (const m of [trBody, trGlass, trRoof, trCont, trBeam]) m.setMatrixAt(n, nothing);
         for (const e of [0, 1]) { trBogie.setMatrixAt(n * 2 + e, nothing); trLight.setMatrixAt(n * 2 + e, nothing); }
         n++; return;
       }
@@ -1215,6 +1357,7 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
       const last = k === tr.cars.length - 1;
       if (k === 0 || last) for (const e of [0, 1]) setPart(trLight, n * 2 + e, [0.4, 0.3, 0.08], [(e ? 0.7 : -0.7), 1.1, (k === 0 ? 1 : -1) * (L / 2 + 0.03)]);
       else for (const e of [0, 1]) trLight.setMatrixAt(n * 2 + e, nothing);
+      if (k === 0) setPart(trBeam, n, [3.4, 1, 12], [0, 0.04, L / 2 + 5.7]); else trBeam.setMatrixAt(n, nothing);
       n++;
     });
     for (const m of trainMeshes) m.instanceMatrix.needsUpdate = true;
@@ -1406,7 +1549,7 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
     /* For testing: where every vehicle and person is right now. */
     snapshot: () => ({ vehicles: cars.map(v => ({ type: v.type, mode: v.mode, d: v.d.join(','), at: along(v.path, v.s).map(n => +n.toFixed(2)) })),
       crossing: people.filter(pr => pr.cross).length, waiting: cars.filter(v => v.wait > 0 && v.mode === 'seg' && !v.committed).length,
-      fliers: fliers.map(f => ({ onSkyway: !!f.sky, s: +f.s.toFixed(1) })), skyways: skyways.length,
+      fliers: fliers.map(f => ({ onSkyway: !!f.sky, onRamp: !!f.ramp, s: +(f.ramp ? f.rs : f.s).toFixed(1) })), skyways: skyways.length, ramps: ramps.length, rampStarts: ramps.map(R => [0, 12, 24, 36].map(k => R.pts[k].toArray().map(n => +n.toFixed(1)))),
       trains: trains.map(tr => ({ kind: tr.kind, front: +tr.front.toFixed(1), dwell: +tr.dwell.toFixed(1), active: tr.kind === 'pax' || tr.active })) }),
     seasons: { autumn: autumnTrees, christmas: xmas },
     finish: markBuilt,
@@ -1421,6 +1564,12 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
       controls.autoRotate = false; glide = null;
       offset.subVectors(camera.position, controls.target).applyAxisAngle(UP, angle);
       camera.position.copy(controls.target).add(offset);
+    },
+    /* For testing: glide to look down at a spot from a given distance. */
+    focus(x, y, z, dist = 40) {
+      controls.autoRotate = false;
+      const toTarget = new THREE.Vector3(x, y, z), toPos = toTarget.clone().add(new THREE.Vector3(0.45, 0.8, 0.4).setLength(dist));
+      glide = { t: 0, dur: 0.4, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toPos, toTarget };
     },
     reset() { glide = { t: 0, dur: 0.9, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toPos: HOME.pos.clone(), toTarget: HOME.target.clone() }; },
     /* Slide the view across the ground: right and forward are in steps, relative to the way the camera
@@ -1442,7 +1591,7 @@ export async function startCity({ container, reduced = false, onBuilt = () => {}
       controls.dispose(); renderer.dispose(); canvas.remove();
       for (const k of Object.values(kinds)) k.geo.dispose();
       dressGeo.dispose();
-      solid.dispose(); glass.dispose(); glowMat.dispose(); bulbMat.dispose(); lampMat.dispose(); lightMat.dispose(); sigMat.dispose(); flyGlowMat.dispose(); trLightMat.dispose();
+      solid.dispose(); glass.dispose(); glowMat.dispose(); flatGeo.dispose(); poolMat.dispose(); beamMat.dispose(); poolTex.dispose(); beamTex.dispose(); bulbMat.dispose(); lampMat.dispose(); lightMat.dispose(); sigMat.dispose(); flyGlowMat.dispose(); trLightMat.dispose();
       for (const e of extras) { e.geometry.dispose(); e.material.dispose(); }
       if (cloudGeo) { cloudGeo.dispose(); cloudMat.dispose(); }
       if (skyTexture) skyTexture.dispose();
