@@ -4,7 +4,7 @@
 .fig-walker{position:fixed;left:0;top:0;z-index:51;width:114px;height:159px;pointer-events:none;will-change:transform;font-family:var(--font-body);color:var(--color-ink)}
 .fig-walker .fig-launcher{pointer-events:auto;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .fig-walker.is-held .fig-launcher{cursor:grabbing}
-.fig-walker:not(.is-home) .fig-hint{display:none}
+.fig-walker:not(.is-home):not(.is-start) .fig-hint{display:none}
 .fig-walker.is-air .fig-launcher::before{opacity:.25;transform:scale(.6)}
 
 /* ---------- launcher: the figure itself ---------- */

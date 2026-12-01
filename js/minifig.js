@@ -1,4 +1,4 @@
-// "Fixer": an original brick-built character, modelled procedurally. Units are millimetres, Y is up,
+// "Tech Staff" (formerly "Fixer"): an original brick-built character, modelled procedurally. Units are millimetres, Y is up,
 // the figure faces +Z, and its feet stand on y = 0.
 //
 // It is deliberately its own design rather than a copy of any toy maker's figure: a square 2x2-brick head
@@ -294,7 +294,7 @@ function makeTorsoPrint(THREE, C) {
 }
 
 // Shared studio lighting, so the figure looks the same wherever it is shown. Plain lights only: building
-// a reflection map here used to stall the page for about a sixth of a second when Fixer appeared.
+// a reflection map here used to stall the page for about a sixth of a second when the helper appeared.
 export function lightFigure(THREE, renderer, scene) {
   renderer.toneMapping = THREE.NoToneMapping;          // keep the toy colours saturated
   const sky = new THREE.HemisphereLight(0xeaf2ff, 0x6b6258, 1.15);

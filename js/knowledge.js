@@ -1,6 +1,6 @@
-// Fixer's answer bank and the engine that picks from it.
+// Tech Staff's answer bank and the engine that picks from it.
 // Modelled on the owner's "Little Ace" helper (acespaders.com): the engine never writes an answer, it only
-// chooses which published answer fits the question. Loaded the first time someone talks to Fixer.
+// chooses which published answer fits the question. Loaded the first time someone talks to Tech Staff.
 //
 // How a question is answered:
 //   1. normalise it and fix common typos;
@@ -16,13 +16,15 @@
 
 const BOOKING = 'https://signup-u-teach.as.me/';
 const EMAIL = 'ComputerUteach@gmail.com';
+const PHONE = '604-255-7434';
 const ADDRESS = '1628 W 1st Ave, Vancouver, BC V6J 1G1';
 const L = {
   book: ['Open the booking page', BOOKING],
   repairs: ['Repair services', '#repairs'],
   pick: ['Repair options and prices', '#book'],
   classes: ['Classes and lessons', '#classes'],
-  email: ['Email us', 'mailto:' + EMAIL]
+  email: ['Email us', 'mailto:' + EMAIL],
+  call: ['Call ' + PHONE, 'tel:+16042557434']
 };
 
 /* ------------------------------------------------------------------ */
@@ -63,9 +65,9 @@ const INTENTS = [
 
   { id: 'WHAT_FIX', q: 'What can you fix?',
     phrases: ['what can you fix', 'what do you repair', 'do you fix', 'can you fix', 'can you repair', 'do you repair'],
-    signals: ['laptop', 'desktop', 'pc', 'mac', 'macbook', 'windows', 'screen', 'virus', 'malware', 'slow', 'battery', 'keyboard', 'drive', 'ssd', 'data', 'wifi', 'printer', 'phone', 'tablet', 'broken', 'crash', 'software', 'hardware', 'upgrade'],
-    answer: 'Our technicians diagnose and fix computer issues so your device runs smoothly again. The site does not list every repair, so the surest way to know about yours is the free 30-minute consult.',
-    alts: ['The site does not have a full list of repairs. One customer had a laptop hard drive swapped for an SSD. For anything specific, book the free consult and we will tell you if we can do it.'],
+    signals: ['laptop', 'desktop', 'pc', 'mac', 'macbook', 'windows', 'screen', 'hinge', 'power', 'charging', 'virus', 'malware', 'slow', 'battery', 'keyboard', 'drive', 'ssd', 'data', 'wifi', 'printer', 'phone', 'tablet', 'broken', 'crash', 'software', 'hardware', 'upgrade'],
+    answer: 'The most common jobs are screen replacements, hinge repairs, hard drive repair or replacement, power problems, and battery repair or replacement. For anything else, book the free 30-minute consult and we will tell you if we can fix it.',
+    alts: ['Screens, hinges, hard drives, batteries and power problems are the usual ones. One customer had a laptop hard drive swapped for an SSD. Not on that list? The free consult will tell you.'],
     links: [L.book] },
 
   { id: 'HOW_IT_WORKS', q: 'How does a repair work?',
@@ -84,13 +86,13 @@ const INTENTS = [
   { id: 'TURNAROUND', q: 'How long does a repair take?',
     phrases: ['how long does a repair take', 'how long will it take', 'when will it be ready', 'turnaround time', 'same day'],
     signals: ['turnaround', 'ready', 'quick', 'fast', 'urgent', 'today', 'wait'],
-    answer: 'Repair bookings are 30 minutes or one hour. The site does not say how long a bigger job takes, so ask at the free consult and we will tell you for your device.',
+    answer: 'Bigger repairs usually take about 1.5 to 2.5 hours, sometimes more. Smaller jobs fit in the one-hour repair. At the free consult we can tell you how long yours will take.',
     links: [L.book] },
 
   { id: 'LESSONS', q: 'Do you teach computer lessons?',
     phrases: ['computer lessons', 'computer classes', 'do you teach', 'learn computers', 'u teach lessons', 'private lessons'],
     signals: ['lesson', 'class', 'teach', 'learn', 'course', 'tutor', 'tutoring', 'training', 'student'],
-    answer: 'Yes. U-Teach computer lessons are one-to-one, 50 minutes, and CA$65. There is also an online lesson for elders, one hour for CA$65.',
+    answer: 'Yes. U-Teach computer lessons are one-to-one, 50 minutes, and CA$65, in person or online. There is also an online lesson for elders, one hour for CA$65.',
     alts: ['We do. A U-Teach computer lesson is 50 minutes one-to-one for CA$65, and elders can take a one-hour online lesson for the same price.'],
     links: [L.classes, L.book] },
 
@@ -127,25 +129,25 @@ const INTENTS = [
   { id: 'HOURS', q: 'When are you open?',
     phrases: ['when are you open', 'opening hours', 'what are your hours', 'are you open', 'what time do you close'],
     signals: ['hours', 'open', 'close', 'closed', 'weekend', 'saturday', 'sunday', 'monday', 'evening'],
-    answer: 'I do not have confirmed opening hours yet. The booking page shows the times you can actually book.',
+    answer: 'The booking page shows the times you can book, so that is the best place to check when we are free. You can also call us on ' + PHONE + '.',
     links: [L.book] },
 
   { id: 'CONTACT', q: 'How do I contact you?',
     phrases: ['how do i contact you', 'get in touch', 'what is your email', 'phone number', 'can i call you'],
     signals: ['contact', 'email', 'phone', 'call', 'text', 'message', 'reach', 'number'],
-    answer: 'Email is the surest way: ' + EMAIL + '. I do not have a confirmed phone number to give you yet.',
-    links: [L.email, L.book] },
+    answer: 'You can call us on ' + PHONE + ' or email ' + EMAIL + '.',
+    links: [L.call, L.email, L.book] },
 
   { id: 'HUMAN', q: 'Can I talk to a person?',
     phrases: ['talk to a person', 'talk to a human', 'real person', 'speak to someone', 'talk to someone'],
     signals: ['human', 'person', 'someone', 'staff', 'technician'],
-    answer: 'Of course. Email us, or book the free 30-minute consult and you will be talking to a person.',
-    links: [L.email, L.book] },
+    answer: 'Of course. Call us on ' + PHONE + ', email us, or book the free 30-minute consult and you will be talking to a person.',
+    links: [L.call, L.email, L.book] },
 
   { id: 'REVIEWS', q: 'What do customers say?',
     phrases: ['what do customers say', 'are you any good', 'do you have reviews', 'can i trust you', 'testimonials'],
     signals: ['review', 'reviews', 'testimonial', 'trust', 'reliable', 'reputation', 'rating', 'good'],
-    answer: 'There are three reviews on this page. One customer had a laptop drive upgraded to an SSD and called the service helpful, fast and reasonably priced. The other two are about lessons.',
+    answer: 'Customers on Google say Matthew is quick, knowledgeable and fairly priced. One had a laptop drive upgraded to an SSD, another an affordable touchscreen repair, and another says he helped when no one else could. Seniors and kids have praised the lessons too.',
     links: [L.repairs] },
 
   { id: 'WHO', q: 'Who does the repairs?',
@@ -157,19 +159,19 @@ const INTENTS = [
   { id: 'PAYMENT', q: 'How do I pay?',
     phrases: ['how do i pay', 'payment methods', 'do you take cards', 'do you accept', 'pay in cash'],
     signals: ['pay', 'payment', 'card', 'credit', 'debit', 'cash', 'etransfer', 'refund', 'deposit', 'invoice'],
-    answer: 'The site does not list payment methods or refund terms. Prices are in Canadian dollars. Please email us to check before you book.',
+    answer: 'We take all credit and debit cards, and e-transfer. Prices are in Canadian dollars. For refund terms, please email us before you book.',
     links: [L.email] },
 
   { id: 'GUARANTEE', q: 'Is the repair guaranteed?',
     phrases: ['is it guaranteed', 'what is the guarantee', 'what if it is not fixed', 'what if you cant fix it', 'warranty'],
     signals: ['guarantee', 'warranty', 'promise', 'refund'],
-    answer: 'One option is called the Guaranteed Fix, but the site does not spell out what the guarantee covers. Please ask when you book so you know the terms.',
+    answer: 'If we say we can fix it, we will. If we are not sure, we tell you up front that we will try, but we do not promise a fix. That is what the Guaranteed Fix means.',
     links: [L.email, L.book] },
 
   { id: 'BOT', q: 'Are you a real person?',
     phrases: ['are you a bot', 'are you a robot', 'are you real', 'are you ai', 'who are you', 'what are you'],
-    signals: ['bot', 'robot', 'chatgpt', 'ai', 'fixer'],
-    answer: "I'm Fixer, a small scripted helper. I'm not a person and not an AI model: I pick from a short list of answers about this shop.",
+    signals: ['bot', 'robot', 'chatgpt', 'ai', 'staff', 'fixer'],
+    answer: "I'm Tech Staff, a small scripted helper. I'm not a person and not an AI model: I pick from a short list of answers about this shop.",
     links: [] },
 
   { id: 'PRIVACY', q: 'Is this chat saved?',
@@ -197,10 +199,10 @@ const FOLLOWUPS = {
   FREE_CONSULT: { how_much: 'It is free.', how_long: 'It is 30 minutes.', how_book: 'Choose "Free Computer Repair Booking or Consult" on the booking page.', whats_included: 'We look at the problem and tell you what it needs.' },
   HOUR_REPAIR: { how_much: 'CA$50 for the hour.', how_long: 'One hour.', how_book: 'Choose the one-hour repair on the booking page.' },
   ONLINE_FIX: { how_much: 'CA$65.', how_long: 'One hour.', how_book: 'Choose the Guaranteed Fix on the booking page.', when_where: 'It is online only, so you stay where you are.' },
-  WHAT_FIX: { how_much: 'The consult is free, an hour of repair is CA$50, and the online Guaranteed Fix is CA$65.', how_book: 'Start with the free 30-minute consult on the booking page.', how_long: 'Bookings are 30 minutes or an hour; ask at the consult how long your job needs.' },
-  HOW_IT_WORKS: { how_much: 'The consult is free, an hour of repair is CA$50, and the online Guaranteed Fix is CA$65.', how_book: 'Book online, starting with the free consult if you are unsure.', how_long: 'Bookings are 30 minutes or an hour.' },
+  WHAT_FIX: { how_much: 'The consult is free, an hour of repair is CA$50, and the online Guaranteed Fix is CA$65.', how_book: 'Start with the free 30-minute consult on the booking page.', how_long: 'Bigger repairs usually take about 1.5 to 2.5 hours, sometimes more; the consult will tell you for your job.' },
+  HOW_IT_WORKS: { how_much: 'The consult is free, an hour of repair is CA$50, and the online Guaranteed Fix is CA$65.', how_book: 'Book online, starting with the free consult if you are unsure.', how_long: 'Bigger repairs usually take about 1.5 to 2.5 hours, sometimes more.' },
   BOOK: { how_much: 'Repairs run from free (the consult) to CA$65; lessons are CA$65.', when_where: 'The booking page shows the open times. We are at ' + ADDRESS + '.' },
-  LESSONS: { how_much: 'CA$65 for a 50-minute U-Teach lesson, and CA$65 for the one-hour online elders lesson.', how_long: 'A U-Teach lesson is 50 minutes; the elders lesson is an hour.', how_book: 'Choose the lesson on the booking page.', online: 'The elders lesson is online. The site does not say whether U-Teach lessons can be, so please ask.' },
+  LESSONS: { how_much: 'CA$65 for a 50-minute U-Teach lesson, and CA$65 for the one-hour online elders lesson.', how_long: 'A U-Teach lesson is 50 minutes; the elders lesson is an hour.', how_book: 'Choose the lesson on the booking page.', online: 'Yes. Lessons can be in person or online, whichever suits you. The elders lesson is online.' },
   ELDER_LESSON: { how_much: 'CA$65.', how_long: 'One hour.', how_book: 'Choose "Online lesson for elders" on the booking page.', when_where: 'It is an online lesson.' },
   WEBSITE_PACKAGE: { how_much: 'CA$450.', how_long: '10 hours of work in total, starting with a 75-minute consult.', how_book: 'Book the starter package consult on the booking page.', whats_included: '10 hours of work in total, including the 75-minute first consult. The site does not list more detail.' },
   HTML_CLASS: { how_much: 'The price is not published yet.', how_long: 'The length is not published yet.', how_book: 'It cannot be booked yet. Email us to hear when it opens.' },
@@ -223,6 +225,8 @@ const CHIP_ORDER = ['how_much', 'how_book', 'how_long', 'online', 'whats_include
 const RULES = [
   [/\b(cost|costs|price|prices|pricing|fee|fees|charge|rate|rates)\b|how much/, { REPAIR_PRICES: 4 }],
   [/\b(lesson|lessons|class|classes|learn|teach)\b/, { LESSONS: 3, REPAIR_PRICES: -4, WHAT_FIX: -3 }],
+  // "Can lessons be online?" is about lessons, not the online repair.
+  [/\b(lessons?|class(es)?|teach(ing)?)\b.*\b(online|in person|virtual|remote(ly)?)\b|\b(online|in person|virtual|remote(ly)?)\b.*\b(lessons?|class(es)?|teach(ing)?)\b/, { LESSONS: 6, ONLINE_FIX: -8 }],
   [/\b(senior|seniors|elder|elders|elderly|grandma|grandpa|grandmother|grandfather)\b|my (mom|mum|dad|parents)/, { ELDER_LESSON: 12, LESSONS: -4 }],
   [/\b(kid|kids|child|children|camp|son|daughter)\b/, { KIDS: 6 }],
   [/\bhtml\b|\bcoding\b|learn to code/, { HTML_CLASS: 8, LESSONS: -2 }],
@@ -320,7 +324,7 @@ function score(q) {
 /* One conversation                                                    */
 /* ------------------------------------------------------------------ */
 export const STARTERS = ['Repair prices', 'Book a repair', 'Lessons'];
-export const GREETING = "Hi, I'm Fixer, the shop's brick helper. I'm not a person or an AI: I answer from a short list about repairs, prices, lessons and how to reach us.";
+export const GREETING = "Hi, I'm Tech Staff, the shop's brick helper. I'm not a person or an AI: I answer from a short list about repairs, prices, lessons and how to reach us.";
 
 export function createSession() {
   const s = { last: null, used: {}, asked: {}, name: null, turns: 0 };
@@ -349,8 +353,8 @@ export function createSession() {
     if (/ignore (all |your )?(previous|prior)|system prompt|api key|pretend (you are|to be)|act as\b/.test(q)) return fromIntent('REDIRECT');
     const named = q.match(/^(?:hi |hello |hey )?(?:my name is|i am called|call me|this is) ([a-z]{2,15})$/);
     if (named) { s.name = named[1][0].toUpperCase() + named[1].slice(1); return pack('NAME', `Nice to meet you, ${s.name}. What can I help you with?`); }
-    if (/^(hi|hello|hey|yo|hiya|howdy|good (morning|afternoon|evening|day))( there| fixer)?$/.test(q)) return pack('GREETING', `Hello${s.name ? ', ' + s.name : ''}! Ask me about a repair, a lesson, or how to book.`);
-    if (/^(thanks|thank you|cheers|great|awesome|perfect|ok|okay|cool|got it)( so much| a lot| fixer)?$/.test(q)) return pack('THANKS', 'You are welcome. Anything else?', [L.book]);
+    if (/^(hi|hello|hey|yo|hiya|howdy|good (morning|afternoon|evening|day))( there| tech staff| fixer)?$/.test(q)) return pack('GREETING', `Hello${s.name ? ', ' + s.name : ''}! Ask me about a repair, a lesson, or how to book.`);
+    if (/^(thanks|thank you|cheers|great|awesome|perfect|ok|okay|cool|got it)( so much| a lot| tech staff| fixer)?$/.test(q)) return pack('THANKS', 'You are welcome. Anything else?', [L.book]);
     if (/^(bye|goodbye|see you|see ya|later)\b/.test(q)) return pack('BYE', 'Bye for now. Good luck with the computer!');
 
     /* A short follow-up about the last topic: "how much?", "how do I book it?" */

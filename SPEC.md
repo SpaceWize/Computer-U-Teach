@@ -179,13 +179,17 @@ Three testimonials exist, and `mockups/feature.html` now shows all three in full
 
 | Item | Owner |
 |------|-------|
-| Which phone number is correct: 604-255-7434 or 604-225-7434. | User |
+| Phone number confirmed by the user on 2026-11-30: 604-255-7434. In the footer (tap to call) and the chat helper. | Done |
 | Address confirmed by the user on 2026-11-26: 1628 W 1st Ave, Vancouver, BC V6J 1G1. This replaces the Hornby Street address shown on the current site. Used in the footer and the chat helper. | Done |
-| Confirm "We fix it" as the headline, or supply another. A brick-built headline needs a glyph drawn for each letter used. | User |
+| Owner's reply, 2026-11-30: the page heading is generic ("Computer repairs, IT work and lessons in Vancouver"); the top of the page is two real photos (a repair, a lesson) with a sign each, and the brick city moved down above the footer. Photos still to come from the owner. | Done (photos: Owner) |
+| Business name: Computer U-Teach, written the way the owner writes it on the booking page and in their email (user, 2026-11-30). The web address stays canuteach.me and the email ComputerUteach@gmail.com. The chat helper is named Tech Staff. The older minifigure-style model (mockups/minifig-classic.js, never committed) was deleted on 2026-11-30. | Done |
+| Confirmed by the owner: common repairs (screens, hinges, hard drive repair or replacement, power problems, battery repair or replacement); bigger repairs take about 1.5 to 2.5 hours or more; Guaranteed Fix means "if I say I can fix it, I will; if not, I'll try with no promise"; payment by all credit and debit cards and e-transfer; lessons in person or online. On the page and in the chat answers. | Done |
+| Opening hours are left off the site (user, 2026-11-30); the booking page shows open times. Still unanswered by the owner: email, whether prices and the 25% off are current, refund terms, HTML class details, kids camp, who does the work, privacy policy and terms (owner "can work on this soon"), chat question log. A group lesson in Burnaby is planned, details to be announced. | Owner |
+| The owner's Google listing still shows 1281 Hornby; it should be updated to the W 1st Ave address so maps and reviews point to the shop. | Owner |
 | Whether Book a repair keeps linking to `signup-u-teach.as.me` or uses a new on-site form. | User |
 | Confirm the booking-page services and prices are current, and whether the "25% off" on the one-hour repair is permanent. | User |
 | The HTML class is not listed on the booking page yet (confirmed by the user, 2026-11-26). Needed: length, price, what it covers, who it is for, and a booking-page appointment to link to. The mockup shows a placeholder card. | User |
-| More repair reviews if any exist elsewhere (for example a Google Business profile); only one of the three is about repair. | User |
+| More repair reviews: two more from the Google listing added on 2026-11-30 (Olivia, touchscreen repair; Linnea Michelle Williams). Three of the five reviews are now about repairs. | Done |
 | Confirm the E and F middle bars are ordinary red singles (the markup used a darker red there than on the X). | User |
 | Confirm the T stem as two blue 2-longs, or name a colour for a 4-long brick. | User |
 | Confirm the W layout, which the colour markup did not cover. | User |

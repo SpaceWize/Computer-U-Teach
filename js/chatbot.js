@@ -7,8 +7,8 @@
 
 /* Browsers hold on to script files. Raise this number (and the two ?v= numbers in index.html) whenever
    minifig.js, knowledge.js, chatbot.js or chatbot.css changes, so visitors get the new files. */
-const ASSET_VERSION = '6';
-const BOT_NAME = 'Fixer';                                  // TODO: confirm the helper's name with the owner
+const ASSET_VERSION = '15';
+const BOT_NAME = 'Tech Staff';                             // the helper's name, chosen by the owner
 const STARTERS = ['Repair prices', 'Book a repair', 'Lessons'];
 const GREETING = `Hi, I'm ${BOT_NAME}, the shop's brick helper. I'm not a person or an AI: I answer from a short list about repairs, prices, lessons and how to reach us.`;
 
@@ -43,7 +43,7 @@ root.innerHTML = `
   <span class="fig-hint" aria-hidden="true">Need a hand?</span>
   <button type="button" class="fig-launcher" aria-expanded="false" aria-controls="fig-panel" aria-label="Open chat with ${BOT_NAME}, the repair helper">
     <svg viewBox="0 0 118 164" aria-hidden="true">
-      <!-- Flat drawing of Fixer, shown until (or instead of) the 3D model. Drawn to the same proportions. -->
+      <!-- Flat drawing of Tech Staff, shown until (or instead of) the 3D model. Drawn to the same proportions. -->
       <g transform="translate(0 -8.6)">
       <g id="fx-arm">
         <g transform="rotate(-4 92 76)">
@@ -117,11 +117,14 @@ const homeSpot = () => ({ x: innerWidth - 12 - launcher.offsetWidth / 2, y: inne
 const spot = { ...homeSpot() };
 function placeWalker() { walker.style.transform = `translate3d(${Math.round(spot.x - launcher.offsetWidth / 2)}px,${Math.round(spot.y - launcher.offsetHeight)}px,0)`; }
 placeWalker();
-addEventListener('resize', () => { if (walker.classList.contains('is-home')) Object.assign(spot, homeSpot()); placeWalker(); });
+addEventListener('resize', () => { if (walker.classList.contains('is-home')) Object.assign(spot, homeSpot()); else if (walker.classList.contains('is-start')) spot.x = innerWidth / 2, spot.y = innerHeight - FLOOR_PAD; placeWalker(); });
 
 /* Parked = he stays in his corner. Reduced motion parks him rather than hiding him: the chat is the point. */
 let parked = reducedMotion;
 try { const saved = sessionStorage.getItem('fixer-parked'); if (saved) parked = saved === 'yes' || reducedMotion; } catch {}
+/* On a wider screen he first appears in the middle of the bottom of the screen, and sets off from
+   there. If he is parked he starts in his corner. The "Need a hand?" bubble shows until he first moves. */
+if (!parked && innerWidth >= 760) { spot.x = innerWidth / 2; walker.classList.replace('is-home', 'is-start'); placeWalker(); }   // on a phone the middle is where the buttons are, so he starts in his corner
 function updatePark() { parkButton.textContent = parked ? `Let ${BOT_NAME} roam` : `Park ${BOT_NAME}`; parkButton.hidden = reducedMotion; }
 parkButton.addEventListener('click', () => { parked = !parked; try { sessionStorage.setItem('fixer-parked', parked ? 'yes' : 'no'); } catch {} updatePark(); });
 updatePark();
@@ -276,7 +279,7 @@ async function startFigure() {
      perch within reach, drop to the floor, or wave. A perch moves when the page scrolls and he rides
      it; if it leaves the screen he drops to the floor. When the chat opens, or he is parked, he heads
      home to his corner. */
-  const PERCHES = '.hero .plate, .service, .step, .quote, .manual-head, .next';
+  const PERCHES = '.board, .hero .plate, .service, .step, .quote, .manual-head, .next';
   /* Section headings are not stood on: he runs along the rule under the heading, in front of the text. */
   const STAND_ON_BASE = '.manual-head';
   const RUN_SPEED = 230, REACH_UP = 250, REACH_SIDE = 360, GRAVITY = 3600;
@@ -429,6 +432,7 @@ async function startFigure() {
     step(dt);
     const h = homeSpot(), atHome = !s.surface && s.mode === 'idle' && Math.abs(spot.x - h.x) <= 3;
     walker.classList.toggle('is-home', atHome);
+    if (s.mode !== 'idle') walker.classList.remove('is-start');
     walker.classList.toggle('is-air', s.mode === 'air' || s.mode === 'thrown' || s.mode === 'drag');
     placeWalker();
     draw();                                               // drawn every frame: skipping frames can blank a transparent canvas
@@ -504,7 +508,7 @@ async function startFigure() {
 // Let the hero finish its own animation first, then bring the figure in.
 function whenHeroReady(fn) {
   const html = document.documentElement;
-  if (html.classList.contains('built') || !document.querySelector('.hero')) return fn();
+  if (html.classList.contains('built') || !document.querySelector('.hero') || document.querySelector('.front')) return fn();   // only wait when the city opens the page
   const obs = new MutationObserver(() => { if (html.classList.contains('built')) { obs.disconnect(); clearTimeout(timer); fn(); } });
   obs.observe(html, { attributes: true, attributeFilter: ['class'] });
   const timer = setTimeout(() => { obs.disconnect(); fn(); }, 9000);

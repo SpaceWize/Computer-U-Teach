@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <!--
-  CanUteach.me home page. Built from mockups/hero.html and mockups/feature.html; see SPEC.md.
-  Hero: three.js falling-brick wall with an SVG fallback (?wall=svg or ?wall=3d forces a mode).
-  TODO items in the page are waiting on the owner. three.js loads from a CDN for now.
+  Computer U-Teach home page; see SPEC.md.
+  Top: a brick laptop that builds itself from the inside out (js/laptop.js), then the repair and lesson signs.
+  Near the bottom: the brick city (js/city.js), with a flat SVG brick wall as the fallback (?wall=svg or ?wall=3d forces a mode).
+  TODO items in the page are waiting on the owner.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CanUteach.me | Computer repair and computer classes in Vancouver</title>
+<title>Computer U-Teach | Computer repairs, IT work and lessons in Vancouver</title>
 <meta name="description" content="Computer repair in Vancouver, starting with a free 30-minute consult, plus patient computer lessons for kids and seniors. Book a repair online.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=Archivo+Black&display=swap" rel="stylesheet">
@@ -18,7 +19,7 @@
   "three/addons/": "./vendor/three/examples/jsm/"
 } }
 </script>
-<link rel="stylesheet" href="css/chatbot.css?v=6">
+<link rel="stylesheet" href="css/chatbot.css?v=15">
 <style>
 :root{
   /* Palette sampled from the user's doodles */
@@ -41,8 +42,48 @@ a{color:inherit}
 :focus-visible{outline:3px solid var(--color-ink);outline-offset:3px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* ================= HERO ================= */
-.hero{position:relative;min-height:100svh;overflow:hidden;background:#fff;display:grid;place-items:center;padding:72px 16px 88px}
+/* ================= FRONT: the brick laptop, then a sign each for repairs and lessons ================= */
+.front{background:var(--color-manual);color:var(--color-ink)}
+.front-bar{background:var(--color-ink);color:#fff}
+.front-bar{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;padding:14px clamp(16px,4vw,40px)}
+.brand{margin:0;font-family:var(--font-heading);font-size:22px;letter-spacing:.01em}
+.front-bar h1{margin:0;font-size:16px;font-weight:600;color:#e6e6e6}
+/* The laptop's stage. Until the 3D laptop is ready (or if the browser can't draw it) a flat screen sign stands in. */
+/* Laptop on the left, the two signs stacked on the right; on a narrow screen the signs go under the laptop. */
+.front-main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:clamp(16px,3vw,48px);
+  max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,40px);min-height:calc(100svh - 58px)}
+.laptop-stage{position:relative;height:min(72vh,620px);min-height:300px}
+.laptop-canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.laptop-stage .fallback{position:absolute;inset:0;display:grid;place-items:center;margin:0}
+.laptop-stage.is-3d .fallback{display:none}
+.fallback span{font-family:var(--font-heading);font-size:clamp(28px,5vw,54px);line-height:1.05;text-align:center;color:#fff;
+  background:#0a2a50;border:10px solid var(--color-bezel,#16181d);border-radius:var(--radius-brick);padding:28px 36px}
+.fallback b{display:block;font-weight:400;color:var(--color-yellow)}
+.front-boards{display:grid;gap:clamp(24px,3vw,36px);max-width:480px;width:100%;justify-self:center}
+.front-boards .board{width:100%}
+@media (max-width:899px){ .front-main{grid-template-columns:1fr;min-height:0} .front-boards{max-width:560px} }
+/* The sign: a blue baseplate with a printed white tile on it, and the button on the studs below. */
+.board{--u:16px;--face:var(--color-plate);position:relative;width:min(400px,calc(100% - 40px));background-color:var(--face);padding:var(--u);
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.28),inset -1px -1px 0 rgba(0,0,0,.4),0 9px 0 var(--color-plate-dark),0 18px 30px rgba(0,0,0,.35)}
+/* Like the city's sign: smooth printed tiles for the words, sitting on the studs, and the buttons are
+   bricks with a column of studs at each end. Each piece has a dark edge below it, so it stands off the plate. */
+.board h2{--hc:var(--color-red);--hd:var(--color-red-dark);margin:0 0 var(--u);padding:8px 14px;font-family:var(--font-heading);font-size:clamp(24px,2.6vw,32px);font-weight:400;line-height:1.05;
+  color:#fff;background:var(--hc);box-shadow:inset 1px 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(0,0,0,.25),0 5px 0 var(--hd),0 7px 6px rgba(0,0,0,.3)}
+.sign-lesson .board h2{--hc:var(--color-yellow);--hd:var(--color-yellow-dark);color:var(--color-ink)}
+.board .card{background:var(--color-paper);color:var(--color-ink);padding:12px 14px;box-shadow:inset 1px 1px 0 #fff,inset 0 0 0 1px rgba(0,0,0,.2),0 5px 0 #b9b9b9,0 7px 6px rgba(0,0,0,.3)}
+.board p{margin:0;font-size:16px;line-height:1.45}
+.board .actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--u);margin-top:calc(var(--u) * 1.25)}
+.board .brick-btn{min-height:calc(var(--u) * 2.5);font-size:16px;transform:translateY(-3px);
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(0,0,0,.2),0 6px 0 var(--side),0 8px 7px rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s}
+.board .brick-btn.cta{font-size:17px}
+.board .brick-btn:hover,.board .brick-btn:focus-visible{transform:translateY(1px);box-shadow:inset 1px 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(0,0,0,.2),0 2px 0 var(--side),0 3px 3px rgba(0,0,0,.35)}
+.board .brick-btn:active{transform:translateY(3px);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),0 0 0 var(--side)}
+@media (max-width:759px){
+  .laptop-stage{height:46svh;min-height:260px}
+}
+
+/* ================= THE BRICK CITY (near the bottom of the page) ================= */
+.hero{position:relative;min-height:92svh;overflow:hidden;background:#fff;display:grid;place-items:center;padding:72px 16px 88px}
 /* Default wall (also the no-JavaScript wall): a static SVG brick pattern */
 .wall{position:absolute;inset:0;
   background-color:var(--color-red);
@@ -60,29 +101,15 @@ a{color:inherit}
    sign itself takes clicks. */
 .stage{position:relative;z-index:1;align-self:stretch;justify-self:stretch;display:grid;place-items:center;perspective:700px;perspective-origin:50% calc(50% + 8px);pointer-events:none}
 .plate{pointer-events:auto}
-/* The sign: the two plates hang by chains from a post with an arm, like a roadside sign. */
-.sign{position:relative}
-.sign-post,.sign-arm{position:absolute;background-color:#8a5a2b;
-  background-image:
-    radial-gradient(circle at 42% 40%, rgba(255,255,255,.3) 0 6%, transparent 22%),
-    radial-gradient(circle at 50% 50%, #8a5a2b 0 31%, transparent 33%),
-    radial-gradient(circle at 50% 54%, rgba(0,0,0,.42) 0 33%, transparent 40%);
-  background-size:13px 13px;box-shadow:inset -4px 0 0 rgba(0,0,0,.22),6px 8px 10px rgba(0,0,0,.35)}
-.sign-post{left:-48px;top:-64px;width:26px;height:200vh}
-.sign-arm{left:-48px;top:-64px;height:26px;width:calc(100% + 76px);box-shadow:inset 0 -4px 0 rgba(0,0,0,.22),6px 8px 10px rgba(0,0,0,.35)}
-.js .sign-post,.js .sign-arm{visibility:hidden}
-.built .sign-post,.built .sign-arm{visibility:visible}
-.plate::before{content:"";position:absolute;left:9%;right:9%;top:calc(var(--hang) * -1);height:var(--hang);pointer-events:none;
-  background:
-    repeating-linear-gradient(#3b3b40 0 5px,#9a9aa2 5px 8px) left / 5px 100% no-repeat,
-    repeating-linear-gradient(#3b3b40 0 5px,#9a9aa2 5px 8px) right / 5px 100% no-repeat}
-#plate-title{--hang:38px}
-#plate-info{--hang:30px}
-/* No swaying: animating the sign as a whole made Chrome draw its lowest row of headline bricks grey. */
+/* The signs float over the city: the name, and two smaller signs below it that jump to the repairs and
+   the lessons. */
+.small-sign{display:block;text-decoration:none;cursor:pointer}
+.small-sign:hover{filter:brightness(1.08)}
+.small-sign:focus-visible{outline:3px solid #fff;outline-offset:6px}
+/* No swaying: animating a sign as a whole made Chrome draw its lowest row of letter bricks grey. */
 @media (min-width:900px){
   .stage{justify-items:start;padding-left:clamp(64px,7vw,130px)}
 }
-@media (max-width:899px){ .sign-post{display:none} .sign-arm{left:-14px;width:calc(100% + 28px)} }
 .hero-ui{position:relative;display:grid;gap:30px;justify-items:center;--u:18px;transform-style:preserve-3d}
 .js .hero-ui{visibility:hidden}
 .built .hero-ui{visibility:visible}
@@ -113,12 +140,13 @@ a{color:inherit}
   position:relative;background-color:var(--face);padding:var(--u);text-align:center;
   box-shadow:inset 1px 1px 0 rgba(255,255,255,.28),inset -1px -1px 0 rgba(0,0,0,.4)}
 .plate.grid{padding:0}
-.plate.grid h1,.plate.grid nav,.plate.grid ul,.plate.grid li{position:absolute;inset:0;margin:0;padding:0;transform-style:preserve-3d;pointer-events:none}
+.plate.grid h2,.plate.grid nav,.plate.grid ul,.plate.grid li{position:absolute;inset:0;margin:0;padding:0;transform-style:preserve-3d;pointer-events:none}
 .built .plate{animation:plate-in .6s var(--settle) both}
-.built .plate.info{animation-delay:.9s}
+.built #plate-repairs{animation-delay:.7s}
+.built #plate-lessons{animation-delay:.9s}
 @keyframes plate-in{from{transform:translateZ(calc(var(--d) + 300px));visibility:hidden}1%{visibility:visible}to{transform:translateZ(var(--d));visibility:visible}}
 
-.hero h1{margin:0 0 var(--u);font-family:var(--font-heading);font-size:clamp(34px,7vw,60px);line-height:1.05}
+.hero h2{margin:0 0 var(--u);font-family:var(--font-heading);font-size:clamp(34px,7vw,60px);line-height:1.05}
 /* Headline: letters are built from bricks 1, 2, 3 and 5 studs long, each sitting on the plate's studs. */
 .brick-word{position:absolute;inset:0;display:grid;grid-auto-rows:var(--u);pointer-events:none;transform:translateZ(var(--lift))}
 /* The headline uses two colours only: white, and yellow for the one word that matters most. */
@@ -130,7 +158,6 @@ a{color:inherit}
 .built .word-layer{animation:fade-in .35s 1.9s both}
 @keyframes fade-in{from{opacity:0}to{opacity:1}}
 
-.jump{display:flex;flex-wrap:wrap;gap:var(--u);justify-content:center;margin:0;padding:0;list-style:none}
 
 /* Button: a brick on the plate. Smooth printed centre, a column of studs at each end. */
 .brick-btn{--face:var(--color-paper);--side:#b9b9b9;
@@ -159,14 +186,6 @@ a{color:inherit}
 .brick-btn:focus-visible{outline:3px solid var(--color-ink);outline-offset:3px}
 .brick-btn.cta{--face:var(--color-yellow);--side:var(--color-yellow-dark);font-size:19px;min-height:calc(var(--u) * 3)}
 
-/* Tile: a smooth printed tile for running text. */
-.tile{--side:#b9b9b9;margin:0 0 var(--u);padding:calc(var(--u) * .6) var(--u);font-size:17px;font-weight:600;line-height:1.4;
-  background:var(--color-paper);display:flex;align-items:center;justify-content:center;pointer-events:auto;
-  box-shadow:inset 1px 1px 0 #fff,inset 0 0 0 1px rgba(0,0,0,.2)}
-.plate.grid .brick-btn,.plate.grid .tile{position:absolute;margin:0;min-height:0;padding-top:0;padding-bottom:0}
-.small .tile{font-size:15px}
-.small .brick-btn{font-size:14px}
-.small .brick-btn.cta{font-size:17px}
 
 /* CTA: hot-catfish-48 tilt-and-press, glow removed */
 .press{display:inline-block;font:700 19px var(--font-body);text-decoration:none;padding:.9em 2.2em;cursor:pointer;color:var(--color-ink);
@@ -219,6 +238,14 @@ html:not(.js) .controls{display:none}
 .next p{margin:0;max-width:52ch}
 .next a{display:inline-block;font-weight:700;text-decoration:none;background:#fff;color:var(--color-ink);padding:12px 20px;border-radius:var(--radius-brick);border:2px solid var(--color-ink)}
 .next a:focus-visible{outline-color:#fff}
+.fixes{display:flex;flex-wrap:wrap;gap:10px;padding:0;margin:0 0 14px;list-style:none}
+.fixes li{font-weight:700;background:var(--color-paper);border:3px solid var(--color-ink);border-radius:var(--radius-brick);padding:8px 14px;box-shadow:0 4px 0 var(--color-ink)}
+/* On a wide screen the five sit in one row; narrower screens let them wrap. */
+@media (min-width:1000px){
+  .fixes{display:grid;grid-template-columns:auto auto 1.6fr auto 1.4fr;gap:8px}
+  .fixes li{display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;padding:8px 10px;white-space:nowrap}
+}
+.note{max-width:60ch;margin:12px 0 0;font-size:16px}
 .press.small{font-size:15px;padding:.7em 1.1em;border-bottom-width:5px}
 .manual-head .no.blue{background:var(--color-blue)}
 h3.sub{font-family:var(--font-heading);font-size:24px;line-height:1.15;margin:40px 0 16px;scroll-margin-top:16px}
@@ -229,9 +256,23 @@ h3.sub{font-family:var(--font-heading);font-size:24px;line-height:1.15;margin:40
 .service p{margin:0;flex:1;max-width:40ch}
 .price{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding-top:12px;border-top:2px dashed var(--color-manual-line)}
 .price b{font-family:var(--font-heading);font-weight:400;font-size:28px}
-.reviews{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));align-items:start}
+/* The reviews pack into one solid rectangle: the three repair reviews in the top row, the two lesson
+   reviews below, each card as wide as its words need so the cards in a row come out the same height.
+   The widths were measured so no card is left with empty space at the bottom. */
+.reviews{display:grid;gap:16px}
+.reviews .quote{margin:0;display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr auto;align-items:end;column-gap:10px}
+.reviews .quote p{grid-column:1 / -1;align-self:start}
+.reviews .quote .tag{float:none;justify-self:end}
+@media (min-width:820px){
+  .reviews{display:flex;flex-wrap:wrap;max-width:980px;margin-inline:auto}
+  .reviews-source{max-width:980px;margin-inline:auto}
+  .r-arash{flex:0 0 calc(36% - 11px)} .r-olivia{flex:0 0 calc(26% - 11px)} .r-linnea{flex:0 0 calc(38% - 10px)}
+  .r-caron{flex:0 0 calc(60% - 8px)} .r-jennifer{flex:0 0 calc(40% - 8px)}
+}
 .quote.blue{border-left-color:var(--color-blue)}
 .quote.yellow{border-left-color:var(--color-yellow-dark)}
+.quote.red{border-left-color:var(--color-red)}
+.reviews-source{margin:12px 0 0;font-size:14px;color:#2c4a60}
 .quote .tag{float:right;font-size:13px;font-weight:700;background:var(--color-manual);border-radius:4px;padding:2px 8px}
 .manual > .cta-box{margin-top:32px}
 .page-no{max-width:1040px;margin:0 auto;padding:8px 16px 40px;display:flex;justify-content:flex-end}
@@ -257,46 +298,35 @@ h3.sub{font-family:var(--font-heading);font-size:24px;line-height:1.15;margin:40
 </head>
 <body>
 
-<header class="hero" id="top">
-  <div class="wall" id="wall" aria-hidden="true"></div>
-
-  <div class="stage">
-  <div class="sign">
-  <span class="sign-post" aria-hidden="true"></span><span class="sign-arm" aria-hidden="true"></span>
-  <div class="hero-ui" id="hero-ui">
-    <div class="plate studded" id="plate-title">
-      <h1 id="hero-title"><span id="hero-text">Builders fix it best.</span><span class="brick-word" id="brick-word" aria-hidden="true"></span></h1>
-      <nav aria-label="Jump to a section">
-        <ul class="jump">
-          <li><a class="brick-btn" href="#repairs">Repair services</a></li>
-          <li><a class="brick-btn" href="#classes">HTML classes</a></li>
-        </ul>
-      </nav>
-    </div>
-    <div class="plate studded info" id="plate-info">
-      <p class="tile">Computer acting up? Our technicians find the problem and get your device running smoothly again.</p>
-      <a class="brick-btn cta" href="#book">Book a repair</a>
-    </div>
+<header class="front" id="top">
+  <div class="front-bar">
+    <p class="brand">Computer U-Teach</p>
+    <h1>Computer repairs, IT work and lessons in Vancouver</h1>
   </div>
+  <div class="front-main">
+  <div class="laptop-stage" id="laptop-stage">
+    <p class="fallback"><span>TECH REPAIRS <b>HERE</b></span></p>
   </div>
+  <div class="front-boards">
+    <section class="sign-slot sign-repair" aria-labelledby="sign-repair">
+      <div class="board studded">
+        <h2 id="sign-repair">Tech Repairs</h2>
+        <div class="card">
+          <p>Screens, hinges, hard drives, batteries and power problems, fixed in our Vancouver shop. Not sure what's wrong? Start with a free consult.</p>
+        </div>
+        <div class="actions"><a class="brick-btn cta" href="https://signup-u-teach.as.me/">Book a repair</a><a class="brick-btn" href="#repairs">Repair prices</a></div>
+      </div>
+    </section>
+    <section class="sign-slot sign-lesson" aria-labelledby="sign-lesson">
+      <div class="board studded">
+        <h2 id="sign-lesson">Computer Lessons</h2>
+        <div class="card">
+          <p>Patient one-to-one lessons at your own pace, in person or online, for kids, adults and seniors.</p>
+        </div>
+        <div class="actions"><a class="brick-btn cta" href="https://signup-u-teach.as.me/">Book a lesson</a><a class="brick-btn" href="#classes">All lessons</a></div>
+      </div>
+    </section>
   </div>
-
-  <div class="controls">
-    <button type="button" id="skip">Skip animation</button>
-    <div class="view-controls" role="group" aria-label="City view">
-      <span class="hint" id="city-hint">Drag to move. Right-drag or Shift-drag to turn. Click, then scroll to zoom.</span>
-      <span class="pad" role="group" aria-label="Move the view">
-        <button type="button" id="pan-up" aria-label="Move the view forward">&#8593;</button>
-        <button type="button" id="pan-left" aria-label="Move the view left">&#8592;</button>
-        <button type="button" id="pan-down" aria-label="Move the view back">&#8595;</button>
-        <button type="button" id="pan-right" aria-label="Move the view right">&#8594;</button>
-      </span>
-      <button type="button" id="turn-left" aria-label="Turn the view left">&#8634;</button>
-      <button type="button" id="turn-right" aria-label="Turn the view right">&#8635;</button>
-      <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
-      <button type="button" id="zoom-out" aria-label="Zoom out">&minus;</button>
-      <button type="button" id="view-reset">Reset view</button>
-    </div>
   </div>
 </header>
 
@@ -324,6 +354,16 @@ h3.sub{font-family:var(--font-heading);font-size:24px;line-height:1.15;margin:40
     </ol>
 
     <!-- Services and prices are taken from the current booking page (signup-u-teach.as.me), 2026-11-26. -->
+    <h3 class="sub">What we fix</h3>
+    <ul class="fixes">
+      <li>Screen replacement</li>
+      <li>Hinge repairs</li>
+      <li>Hard drive repair or replacement</li>
+      <li>Power problems</li>
+      <li>Battery repair or replacement</li>
+    </ul>
+    <p class="note">Something else? Book the free consult and we'll tell you if we can fix it. Bigger repairs usually take about 1.5 to 2.5 hours, sometimes more.</p>
+
     <h3 class="sub" id="book">Pick your repair</h3>
     <ul class="menu">
       <li class="service">
@@ -341,26 +381,36 @@ h3.sub{font-family:var(--font-heading);font-size:24px;line-height:1.15;margin:40
       <li class="service">
         <span class="qty">1 hour</span>
         <h4>Guaranteed Fix, online</h4>
-        <p>Repair or consult done remotely, online only.</p>
+        <p>A repair or consult done online. If we say we can fix it, we will. If we're not sure, we'll tell you up front that we'll try, but we won't promise.</p>
         <div class="price"><b>CA$65</b><a class="press small" href="https://signup-u-teach.as.me/">Book online fix</a></div>
       </li>
     </ul>
+    <p class="note">We take all credit and debit cards, and e-transfer.</p>
 
     <h3 class="sub">What customers say</h3>
     <div class="reviews">
-      <blockquote class="quote">
+      <blockquote class="quote r-arash">
         <p>"I wanted to change the hard drive on a laptop to SSD and Matthew was very helpful, fast, and responsive and charged me a reasonable price. He helped me in finding different drive options and prices and cared for the laptop and the work."</p>
         <cite>Arash Khodadadi</cite><span class="tag">Repair</span>
       </blockquote>
-      <blockquote class="quote blue">
+      <blockquote class="quote red r-olivia">
+        <p>"Quick turnaround time and very good price for an otherwise expensive touchscreen repair that I worried I wouldn't be able to afford."</p>
+        <cite>Olivia</cite><span class="tag">Repair</span>
+      </blockquote>
+      <blockquote class="quote blue r-linnea">
+        <p>"Matthew was willing and able to help me when no one else could. He was quick to respond. He is professional and very knowledgeable. I highly recommend Computer U-Teach for all your computer needs."</p>
+        <cite>Linnea Michelle Williams</cite><span class="tag">Repair</span>
+      </blockquote>
+      <blockquote class="quote r-caron">
         <p>"Already setting up my next months classes with Matt !! Every senior should take advantage of the wealth of knowledge available to them. My frustrations are fading as my computer skills grow and develop. I have a very patient teacher."</p>
         <cite>Caron Smed</cite><span class="tag">Lessons</span>
       </blockquote>
-      <blockquote class="quote yellow">
+      <blockquote class="quote yellow r-jennifer">
         <p>"My 9 year old son attended Matt's kids computer camp. He loved it! It was fun and engaging. He's excited to take more classes in the future!"</p>
         <cite>Jennifer Rowe</cite><span class="tag">Kids camp</span>
       </blockquote>
     </div>
+    <p class="reviews-source">From Computer U-Teach's Google reviews.</p>
 
     <div class="cta-box">
       <p>Ready to start your repair?</p>
@@ -370,7 +420,7 @@ h3.sub{font-family:var(--font-heading);font-size:24px;line-height:1.15;margin:40
 
   <section class="manual" id="classes" aria-labelledby="classes-title">
     <div class="manual-head"><span class="no blue">2</span><h2 id="classes-title">Classes and lessons</h2></div>
-    <p class="lede">Patient, personal teaching at your own pace, for kids and seniors alike.</p>
+    <p class="lede">Patient, personal teaching at your own pace, for kids and seniors alike. Lessons can be in person or online, whichever suits you.</p>
     <ul class="menu">
       <li class="service">
         <span class="qty">TODO: length</span>
@@ -381,7 +431,7 @@ h3.sub{font-family:var(--font-heading);font-size:24px;line-height:1.15;margin:40
       <li class="service">
         <span class="qty">50 min</span>
         <h4>U-Teach computer lessons</h4>
-        <p>One-to-one computer lessons on what you want to learn.</p>
+        <p>One-to-one computer lessons on what you want to learn, in person or online.</p>
         <div class="price"><b>CA$65</b><a class="press small" href="https://signup-u-teach.as.me/">Book a lesson</a></div>
       </li>
       <li class="service">
@@ -399,27 +449,59 @@ h3.sub{font-family:var(--font-heading);font-size:24px;line-height:1.15;margin:40
     </ul>
   </section>
   <div class="page-no"><span>2</span></div>
+
+  <!-- The brick city: explore it, or type "tech" for the future version. It starts building when it scrolls near. -->
+  <section class="hero" id="city" aria-labelledby="hero-title">
+    <div class="wall" id="wall" aria-hidden="true"></div>
+
+    <div class="stage">
+    <div class="hero-ui" id="hero-ui">
+      <div class="plate studded" id="plate-title">
+        <h2 id="hero-title"><span class="sr-only">Computer U-Teach</span><span class="brick-word" aria-hidden="true"></span></h2>
+      </div>
+      <a class="plate studded small-sign" id="plate-repairs" href="#repairs"><span class="sr-only">Repairs</span><span class="brick-word" aria-hidden="true"></span></a>
+      <a class="plate studded small-sign" id="plate-lessons" href="#classes"><span class="sr-only">Lessons</span><span class="brick-word" aria-hidden="true"></span></a>
+    </div>
+    </div>
+
+    <div class="controls">
+      <button type="button" id="skip">Skip animation</button>
+      <div class="view-controls" role="group" aria-label="City view">
+        <span class="hint" id="city-hint">Drag to move. Right-drag or Shift-drag to turn. Click, then scroll to zoom.</span>
+        <span class="pad" role="group" aria-label="Move the view">
+          <button type="button" id="pan-up" aria-label="Move the view forward">&#8593;</button>
+          <button type="button" id="pan-left" aria-label="Move the view left">&#8592;</button>
+          <button type="button" id="pan-down" aria-label="Move the view back">&#8595;</button>
+          <button type="button" id="pan-right" aria-label="Move the view right">&#8594;</button>
+        </span>
+        <button type="button" id="turn-left" aria-label="Turn the view left">&#8634;</button>
+        <button type="button" id="turn-right" aria-label="Turn the view right">&#8635;</button>
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" id="zoom-out" aria-label="Zoom out">&minus;</button>
+        <button type="button" id="view-reset">Reset view</button>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="site-footer">
   <div class="inner">
     <div>
-      <h2>CanUteach.me</h2>
+      <h2>Computer U-Teach</h2>
       <p>Computer repair and patient computer teaching in Vancouver.</p>
     </div>
     <div>
       <h2>Find us</h2>
       <address>1628 W 1st Ave<br>Vancouver, BC V6J 1G1</address>
-      <p>TODO: confirm opening hours (the old site says Monday to Saturday in one place and Monday to Friday in another), 10:00 am to 5:30 pm.</p>
     </div>
     <div>
       <h2>Get in touch</h2>
       <p><a href="mailto:ComputerUteach@gmail.com">ComputerUteach@gmail.com</a></p>
-      <p>TODO: confirm phone number (the old site shows two different ones).</p>
+      <p><a href="tel:+16042557434">604-255-7434</a></p>
       <p><a href="https://signup-u-teach.as.me/">Book an appointment</a></p>
     </div>
   </div>
-  <p class="legal">&copy; CanUteach.me. TODO: privacy policy and terms links.</p>
+  <p class="legal">&copy; Computer U-Teach. TODO: privacy policy and terms links.</p>
 </footer>
 
 <script type="module">
@@ -438,14 +520,20 @@ const GLYPHS = {
   X:['10001','01010','00100','01010','10001'], T:['11111','00100','00100','00100','00100'],
   B:['1110','1001','1110','1001','1110'],     U:['1001','1001','1001','1001','1111'],
   L:['1000','1000','1000','1000','1111'],     D:['1110','1001','1001','1001','1110'],
-  R:['1110','1001','1110','1010','1001'],     S:['1111','1000','1111','0001','1111']
+  R:['1110','1001','1110','1010','1001'],     S:['1111','1000','1111','0001','1111'],
+  C:['1111','1000','1000','1000','1111'],     O:['1111','1001','1001','1001','1111'],
+  M:['10001','11011','10101','10001','10001'], P:['1110','1001','1110','1000','1000'],
+  A:['0110','1001','1111','1001','1001'],     H:['1001','1001','1111','1001','1001'],
+  N:['10001','11001','10101','10011','10001']
 };
-const HEADLINE = 'BUILDERS FIX IT BEST';
-// Brick colour by length: 1 stud red, 2 blue, 3 yellow, 5 green.
+// Brick colour by length: 1 stud red, 2 blue, 3 yellow, 5 green (used by the flat fallback wall).
 const BRICK_COLORS = { 1: '#ed1c24', 2: '#3f48cc', 3: '#fff200', 5: '#0ed145' };
-/* The sign's headline is two colours: white, with "FIX IT" in the same yellow as the
-   Book a repair button. (Colour by brick length lives on in the fallback wall.) */
-const HEADLINE_COLORS = { base: '#ffffff', accent: '#fff200' }, HEADLINE_ACCENT = new Set(['FIX', 'IT']);
+/* The city's signs: the name in white with the "U" in yellow, then two smaller signs. */
+const SIGNS = [
+  { id: 'plate-title', text: 'COMPUTER U TEACH', base: '#ffffff', accent: '#fff200', accentWords: new Set(['U']) },
+  { id: 'plate-repairs', text: 'REPAIRS', base: '#fff200' },
+  { id: 'plate-lessons', text: 'LESSONS', base: '#ffffff' }
+];
 // How each letter is laid in bricks, as [column, row, width, height] in studs. From the owner's markup.
 const BRICKS = {
   W: [[0,0,1,5],[4,0,1,5],[2,2,1,1],[1,3,1,1],[3,3,1,1]],
@@ -458,7 +546,14 @@ const BRICKS = {
   L: [[0,0,1,5],[1,4,3,1]],
   D: [[0,0,1,5],[1,0,2,1],[3,1,1,3],[1,4,2,1]],
   R: [[0,0,1,5],[1,0,2,1],[3,1,1,1],[1,2,2,1],[2,3,1,1],[3,4,1,1]],
-  S: [[0,0,4,1],[0,1,1,1],[0,2,4,1],[3,3,1,1],[0,4,4,1]]
+  S: [[0,0,4,1],[0,1,1,1],[0,2,4,1],[3,3,1,1],[0,4,4,1]],
+  C: [[0,0,4,1],[0,1,1,3],[0,4,4,1]],
+  O: [[0,0,4,1],[0,1,1,3],[3,1,1,3],[0,4,4,1]],
+  M: [[0,0,1,5],[4,0,1,5],[1,1,1,1],[3,1,1,1],[2,2,1,1]],
+  P: [[0,0,1,5],[1,0,2,1],[3,1,1,1],[1,2,2,1]],
+  A: [[1,0,2,1],[0,1,1,4],[3,1,1,4],[1,2,2,1]],
+  H: [[0,0,1,5],[3,0,1,5],[1,2,2,1]],
+  N: [[0,0,1,5],[4,0,1,5],[1,1,1,1],[2,2,1,1],[3,3,1,1]]
 };
 // Letters without a layout (X, and any new letter) are laid as single studs.
 function bricksOf(ch){
@@ -477,98 +572,72 @@ function box(el, depth){
       const f = document.createElement('span'); f.className = c; f.setAttribute('aria-hidden', 'true'); el.appendChild(f);
     }
 }
+const wordWidth = w => [...w].reduce((n, ch) => n + GLYPHS[ch][0].length, 0) + w.length - 1;
+const signCols = sign => Math.max(...sign.text.split(' ').map(wordWidth)) + 2;     // widest word, a stud of margin each side
+/* One sign: a baseplate `cols` studs wide with its words built on it in bricks, starting a new line when
+   a word does not fit beside the one before. Returns the next brick number, so the signs build in turn. */
+function buildSign(sign, u, cols, n){
+  const plate = document.getElementById(sign.id), word = plate.querySelector('.brick-word'), holder = word.parentElement;
+  plate.style.setProperty('--u', u + 'px');
+  const inner = cols - 2, lines = [];
+  for (const w of sign.text.split(' ')) {
+    const last = lines[lines.length - 1], ww = wordWidth(w);
+    if (last && last.w + 3 + ww <= inner) { last.words.push(w); last.w += 3 + ww; }   // three studs between words
+    else lines.push({ words: [w], w: ww });
+  }
+  let html = '', rects = '', y = 1;
+  for (const line of lines) {
+    let x = 1 + Math.floor((inner - line.w) / 2);
+    for (const w of line.words) {
+      const c = sign.accentWords && sign.accentWords.has(w) ? sign.accent : sign.base, dark = darken(c, 0.55);
+      for (const ch of w) {
+        for (const b of bricksOf(ch)) {
+          html += `<span class="on studded" style="grid-column:${x + b.c + 1} / span ${b.w};grid-row:${y + b.r + 1} / span ${b.h};--c:${c};--n:${n++}"></span>`;
+          rects += `<rect x="${(x + b.c) * u}" y="${(y + b.r) * u}" width="${b.w * u}" height="${b.h * u}" fill="${dark}"/>`;
+        }
+        x += GLYPHS[ch][0].length + 1;
+      }
+      x += 2;
+    }
+    y += 6;
+  }
+  const lift = Math.round(u * 0.7);
+  word.style.gridTemplateColumns = `repeat(${cols}, ${u}px)`;
+  word.style.setProperty('--lift', lift + 'px');
+  word.innerHTML = html;
+  // Letter sides: the footprint drawn once as an image, stacked in slices from the plate up to the letter tops.
+  holder.querySelectorAll('.word-layer').forEach(e => e.remove());
+  const footprint = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * u}" height="${y * u}">${rects}</svg>`)}")`;
+  for (let z = 0; z < lift; z += 2) {
+    const layer = document.createElement('span');
+    layer.className = 'word-layer'; layer.setAttribute('aria-hidden', 'true');
+    layer.style.backgroundImage = footprint; layer.style.transform = `translateZ(${z}px)`;
+    // The sides appear once this sign's last letter brick has landed, never before (they would show grey).
+    layer.style.animationDelay = (0.35 + n * 0.03 + 0.32).toFixed(2) + 's';
+    holder.insertBefore(layer, word);
+  }
+  plate.classList.add('grid');
+  plate.style.width = cols * u + 'px'; plate.style.height = y * u + 'px';
+  box(plate, u * 2);
+  return n;
+}
 let heroKey = '';
 function buildHero(){
   const ui = document.getElementById('hero-ui');
   // Same eye distance as the wall camera; the vanishing point is the centre of the hero.
   ui.parentElement.style.perspective = camDist(wall.clientHeight) + 'px';
   const vw = document.documentElement.clientWidth, small = vw < 640;
-  // u = one stud. Everything below is placed in whole studs, so it lines up with the plate.
-  /* On a wide screen the sign takes under half the width, leaving the city in view beside it. */
-  /* The longest word has to fit across the plate, so on a narrow screen the studs get smaller. */
-  const avail = small ? vw - 28 : Math.min(vw * 0.44, 600);
-  const longest = Math.max(...HEADLINE.split(' ').map(w => [...w].reduce((n, ch) => n + (GLYPHS[ch] ? GLYPHS[ch][0].length + 1 : 0), -1))) + 2;
-  let u = small ? Math.max(11, Math.min(16, Math.floor(avail / 24))) : 14;
-  if (small && Math.floor(avail / u) < longest) u = Math.max(6, Math.floor(avail / longest));   // desktop keeps its stud size and widens the plate instead
-  const cols = small ? Math.floor(avail / u) : Math.max(Math.max(28, longest), Math.min(42, Math.floor(avail / u)));
-  if (heroKey === u + ':' + cols) return;
-  heroKey = u + ':' + cols;
+  /* u = one stud. The name keeps 14px studs on a wide screen; on a narrow one the studs shrink until its
+     longest word fits. The two smaller signs use studs about 60% the size, and share one width. */
+  const titleCols = signCols(SIGNS[0]), smallCols = Math.max(signCols(SIGNS[1]), signCols(SIGNS[2]));
+  const u = small ? Math.max(5, Math.floor((vw - 28) / titleCols)) : 14, us = Math.max(4, Math.round(u * 0.6));
+  if (heroKey === u + ':' + us) return;
+  heroKey = u + ':' + us;
   ui.style.setProperty('--u', u + 'px');
   ui.classList.toggle('small', small);
-  const px = n => n * u + 'px';
-  const put = (el, x, y, w, h) => Object.assign(el.style, { left: px(x), top: px(y), width: px(w), height: px(h) });
-  const standoff = u * 2, lift = Math.round(u * 0.7), btnDepth = Math.round(u * 1.4);
-
-  /* plate 1: headline + jump buttons */
-  const plate = document.getElementById('plate-title');
-  const words = HEADLINE.split(' ').map(w => [...w].filter(ch => GLYPHS[ch]));
-  const width = w => w.reduce((n, ch) => n + GLYPHS[ch][0].length, 0) + w.length - 1;
-  const inner = cols - 2, lines = [];
-  for (const w of words) {
-    const last = lines[lines.length - 1];
-    if (last && last.w + 2 + width(w) <= inner) { last.words.push(w); last.w += 2 + width(w); }
-    else lines.push({ words: [w], w: width(w) });
-  }
-  let html = '', rects = '', y = 1, n = 0;
-  for (const line of lines) {
-    let x = 1 + Math.floor((inner - line.w) / 2);
-    for (const w of line.words) {
-      for (const ch of w) {
-        const g = GLYPHS[ch];
-        for (const b of bricksOf(ch)) {
-          const c = HEADLINE_ACCENT.has(w.join('')) ? HEADLINE_COLORS.accent : HEADLINE_COLORS.base, dark = darken(c, 0.55);
-          html += `<span class="on studded" style="grid-column:${x + b.c + 1} / span ${b.w};grid-row:${y + b.r + 1} / span ${b.h};--c:${c};--n:${n++}"></span>`;
-          rects += `<rect x="${(x + b.c) * u}" y="${(y + b.r) * u}" width="${b.w * u}" height="${b.h * u}" fill="${dark}"/>`;
-        }
-        x += g[0].length + 1;
-      }
-      x += 1;
-    }
-    y += 6;
-  }
-  const word = document.getElementById('brick-word'), h1 = word.parentElement;
-  word.style.gridTemplateColumns = `repeat(${cols}, ${u}px)`;
-  word.style.setProperty('--lift', lift + 'px');
-  word.innerHTML = html;
-  document.getElementById('hero-text').className = 'sr-only';
-  // Letter sides: the footprint drawn once as an image, stacked in slices from the plate up to the letter tops
-  h1.querySelectorAll('.word-layer').forEach(e => e.remove());
-  const footprint = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * u}" height="${y * u}">${rects}</svg>`)}")`;
-  for (let z = 0; z < lift; z += 2) {
-    const layer = document.createElement('span');
-    layer.className = 'word-layer'; layer.setAttribute('aria-hidden', 'true');
-    layer.style.backgroundImage = footprint; layer.style.transform = `translateZ(${z}px)`;
-    h1.insertBefore(layer, word);
-  }
-
-  y += 1;
-  const jumps = [...plate.querySelectorAll('.brick-btn')];
-  const bw = Math.min(inner, Math.max(small ? 13 : 11, Math.ceil(150 / u)));
-  if (jumps.length * bw + (jumps.length - 1) <= inner) {
-    let x = Math.floor((cols - (jumps.length * bw + jumps.length - 1)) / 2);
-    jumps.forEach(a => { put(a, x, y, bw, 2); x += bw + 1; });
-    y += 2;
-  } else {
-    jumps.forEach(a => { put(a, Math.floor((cols - bw) / 2), y, bw, 2); y += 3; });
-    y -= 1;
-  }
-  jumps.forEach(a => box(a, btnDepth));
-  plate.classList.add('grid');
-  plate.style.width = px(cols); plate.style.height = px(y + 1);
-  box(plate, standoff);
-
-  /* plate 2: text tile + main button */
-  const info = document.getElementById('plate-info'), cols2 = small ? cols : cols - 4;
-  const tile = info.querySelector('.tile'), cta = info.querySelector('.cta');
-  info.classList.add('grid');
-  info.style.width = px(cols2);
-  Object.assign(tile.style, { left: px(1), top: px(1), width: px(cols2 - 2), height: 'auto' });
-  const k = Math.max(2, Math.ceil((tile.offsetHeight + u * 0.6) / u));
-  tile.style.height = px(k);
-  const cw = Math.min(cols2 - 2, Math.max(14, Math.ceil(175 / u)));
-  put(cta, Math.floor((cols2 - cw) / 2), 1 + k + 1, cw, 3);
-  info.style.height = px(1 + k + 1 + 3 + 1);
-  box(tile, 5); box(cta, Math.round(u * 1.7)); box(info, standoff);
+  let n = buildSign(SIGNS[0], u, titleCols, 0);
+  n = buildSign(SIGNS[1], us, smallCols, n);
+  buildSign(SIGNS[2], us, smallCols, n);
 }
 buildHero();
 document.fonts && document.fonts.ready.then(() => { heroKey = ''; buildHero(); });
@@ -698,8 +767,21 @@ async function start(){
   runSvg(!reduced);
 }
 document.getElementById('skip').addEventListener('click', () => finish());
-start();
+
+/* ---------- the front-page laptop: built from the inside out (js/laptop.js) ---------- */
+const laptopStage = document.getElementById('laptop-stage');
+import('./js/laptop.js?v=5').then(({ startLaptop }) => {
+  if (startLaptop(laptopStage, { reduced })) laptopStage.classList.add('is-3d');
+}).catch(err => console.warn('Laptop unavailable, showing the flat sign instead', err));
+/* The city sits near the bottom of the page, so it is only built when the visitor scrolls close to it. */
+if ('IntersectionObserver' in window) {
+  const near = new IntersectionObserver(entries => {
+    if (!entries.some(e => e.isIntersecting)) return;
+    near.disconnect(); start();
+  }, { rootMargin: '600px 0px' });
+  near.observe(hero);
+} else start();
 </script>
-<script type="module" src="js/chatbot.js?v=6"></script>
+<script type="module" src="js/chatbot.js?v=15"></script>
 </body>
 </html>
