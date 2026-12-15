@@ -179,7 +179,7 @@ Three testimonials exist, and `mockups/feature.html` now shows all three in full
 
 | Item | Owner |
 |------|-------|
-| Phone number confirmed by the user on 2026-11-30: 604-255-7434. In the footer (tap to call) and the chat helper. | Done |
+| Phone numbers confirmed by the user: 604-255-7434 (2026-11-30) and 604-620-0531 (2026-12-15). Both are in the footer (tap to call) and the chat helper; 604-620-0531 is also a yellow call button in the top bar of the homepage. Which number is which (shop, mobile, text) is not stated. | Done |
 | Address confirmed by the user on 2026-11-26: 1628 W 1st Ave, Vancouver, BC V6J 1G1. This replaces the Hornby Street address shown on the current site. Used in the footer and the chat helper. | Done |
 | Owner's reply, 2026-11-30: the page heading is generic ("Computer repairs, IT work and lessons in Vancouver"); the top of the page is two real photos (a repair, a lesson) with a sign each, and the brick city moved down above the footer. Photos still to come from the owner. | Done (photos: Owner) |
 | Business name: Computer U-Teach, written the way the owner writes it on the booking page and in their email (user, 2026-11-30). The web address stays canuteach.me and the email ComputerUteach@gmail.com. The chat helper is named Tech Staff. The older minifigure-style model (mockups/minifig-classic.js, never committed) was deleted on 2026-11-30. | Done |

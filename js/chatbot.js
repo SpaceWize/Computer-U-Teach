@@ -7,7 +7,7 @@
 
 /* Browsers hold on to script files. Raise this number (and the two ?v= numbers in index.html) whenever
    minifig.js, knowledge.js, chatbot.js or chatbot.css changes, so visitors get the new files. */
-const ASSET_VERSION = '15';
+const ASSET_VERSION = '16';
 const BOT_NAME = 'Tech Staff';                             // the helper's name, chosen by the owner
 const STARTERS = ['Repair prices', 'Book a repair', 'Lessons'];
 const GREETING = `Hi, I'm ${BOT_NAME}, the shop's brick helper. I'm not a person or an AI: I answer from a short list about repairs, prices, lessons and how to reach us.`;

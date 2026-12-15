@@ -16,7 +16,7 @@
 
 const BOOKING = 'https://signup-u-teach.as.me/';
 const EMAIL = 'ComputerUteach@gmail.com';
-const PHONE = '604-255-7434';
+const PHONE = '604-255-7434', PHONE2 = '604-620-0531', PHONES = PHONE + ' or ' + PHONE2;
 const ADDRESS = '1628 W 1st Ave, Vancouver, BC V6J 1G1';
 const L = {
   book: ['Open the booking page', BOOKING],
@@ -24,7 +24,8 @@ const L = {
   pick: ['Repair options and prices', '#book'],
   classes: ['Classes and lessons', '#classes'],
   email: ['Email us', 'mailto:' + EMAIL],
-  call: ['Call ' + PHONE, 'tel:+16042557434']
+  call: ['Call ' + PHONE, 'tel:+16042557434'],
+  call2: ['Call ' + PHONE2, 'tel:+16046200531']
 };
 
 /* ------------------------------------------------------------------ */
@@ -129,20 +130,20 @@ const INTENTS = [
   { id: 'HOURS', q: 'When are you open?',
     phrases: ['when are you open', 'opening hours', 'what are your hours', 'are you open', 'what time do you close'],
     signals: ['hours', 'open', 'close', 'closed', 'weekend', 'saturday', 'sunday', 'monday', 'evening'],
-    answer: 'The booking page shows the times you can book, so that is the best place to check when we are free. You can also call us on ' + PHONE + '.',
+    answer: 'The booking page shows the times you can book, so that is the best place to check when we are free. You can also call us on ' + PHONES + '.',
     links: [L.book] },
 
   { id: 'CONTACT', q: 'How do I contact you?',
     phrases: ['how do i contact you', 'get in touch', 'what is your email', 'phone number', 'can i call you'],
     signals: ['contact', 'email', 'phone', 'call', 'text', 'message', 'reach', 'number'],
-    answer: 'You can call us on ' + PHONE + ' or email ' + EMAIL + '.',
-    links: [L.call, L.email, L.book] },
+    answer: 'You can call us on ' + PHONES + ', or email ' + EMAIL + '.',
+    links: [L.call, L.call2, L.email, L.book] },
 
   { id: 'HUMAN', q: 'Can I talk to a person?',
     phrases: ['talk to a person', 'talk to a human', 'real person', 'speak to someone', 'talk to someone'],
     signals: ['human', 'person', 'someone', 'staff', 'technician'],
-    answer: 'Of course. Call us on ' + PHONE + ', email us, or book the free 30-minute consult and you will be talking to a person.',
-    links: [L.call, L.email, L.book] },
+    answer: 'Of course. Call us on ' + PHONES + ', email us, or book the free 30-minute consult and you will be talking to a person.',
+    links: [L.call, L.call2, L.email, L.book] },
 
   { id: 'REVIEWS', q: 'What do customers say?',
     phrases: ['what do customers say', 'are you any good', 'do you have reviews', 'can i trust you', 'testimonials'],
