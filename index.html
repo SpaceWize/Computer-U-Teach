@@ -10,7 +10,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Computer U-Teach | Computer repairs, IT work and lessons in Vancouver</title>
-<meta name="description" content="Computer repair in Vancouver, starting with a free 30-minute consult, plus patient computer lessons for kids and seniors. Book a repair online.">
+<meta name="description" content="Computer repair in Vancouver, starting with a free 30-minute consult, plus patient computer lessons for kids and seniors. Call 604-620-0531 or book a repair online.">
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@type": "LocalBusiness", "name": "Computer U-Teach",
+  "description": "Computer repairs, IT work and computer lessons in Vancouver.",
+  "url": "https://canuteach.me/", "telephone": ["+1-604-620-0531", "+1-604-255-7434"], "email": "ComputerUteach@gmail.com",
+  "address": { "@type": "PostalAddress", "streetAddress": "1628 W 1st Ave", "addressLocality": "Vancouver", "addressRegion": "BC", "postalCode": "V6J 1G1", "addressCountry": "CA" } }
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=Archivo+Black&display=swap" rel="stylesheet">
 <script type="importmap">
@@ -19,7 +25,7 @@
   "three/addons/": "./vendor/three/examples/jsm/"
 } }
 </script>
-<link rel="stylesheet" href="css/chatbot.css?v=16">
+<link rel="stylesheet" href="css/chatbot.css?v=17">
 <style>
 :root{
   /* Palette sampled from the user's doodles */
@@ -44,7 +50,8 @@ a{color:inherit}
 
 /* ================= FRONT: the brick laptop, then a sign each for repairs and lessons ================= */
 .front{background:var(--color-manual);color:var(--color-ink)}
-.front-bar{background:var(--color-ink);color:#fff}
+/* The top bar stays at the top of the screen while the page scrolls, so the phone number is always in reach. */
+.front-bar{position:sticky;top:0;z-index:40;background:var(--color-ink);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.25)}
 .front-bar{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;padding:14px clamp(16px,4vw,40px)}
 .brand{margin:0;font-family:var(--font-heading);font-size:22px;letter-spacing:.01em}
 .front-bar h1{margin:0;font-size:16px;font-weight:600;color:#e6e6e6}
@@ -55,7 +62,16 @@ a{color:inherit}
 .front-bar .call:hover,.front-bar .call:focus-visible{transform:translateY(2px);box-shadow:0 2px 0 var(--color-yellow-dark),0 3px 5px rgba(0,0,0,.35)}
 .front-bar .call:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .front-bar .call span{font-weight:600;font-size:15px}
-@media (max-width:759px){ .front-bar .call{margin:8px 0 0;width:100%;justify-content:center;font-size:20px;padding:12px 18px} }
+/* On a phone the bar is one slim row (name and call button), so it can stay on screen without taking over. */
+@media (max-width:759px){
+  .front-bar{flex-wrap:nowrap;align-items:center;gap:10px;padding:8px 12px}
+  .front-bar .brand{font-size:16px;line-height:1.1}
+  .front-bar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .front-bar .call{margin-left:auto;font-size:17px;padding:8px 12px;gap:6px}
+  .front-bar .call span{font-size:13px}
+}
+/* Jumping to a section lands just under the stuck bar. */
+.manual,#city,h3.sub{scroll-margin-top:72px}
 /* The laptop's stage. Until the 3D laptop is ready (or if the browser can't draw it) a flat screen sign stands in. */
 /* Laptop on the left, the two signs stacked on the right; on a narrow screen the signs go under the laptop. */
 .front-main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:clamp(16px,3vw,48px);
@@ -262,6 +278,8 @@ h3.sub{font-family:var(--font-heading);font-size:24px;line-height:1.15;margin:40
 .service .qty{align-self:flex-start;font-family:var(--font-heading);font-size:14px;background:var(--color-yellow);border:2px solid var(--color-ink);border-radius:var(--radius-brick);padding:2px 10px}
 .service h4{font-family:var(--font-heading);font-size:20px;line-height:1.15;margin:4px 0 0}
 .service p{margin:0;flex:1;max-width:40ch}
+.service .or-call{flex:0;font-weight:600}
+.service .or-call a{font-weight:700}
 .price{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding-top:12px;border-top:2px dashed var(--color-manual-line)}
 .price b{font-family:var(--font-heading);font-weight:400;font-size:28px}
 /* The reviews pack into one solid rectangle: the three repair reviews in the top row, the two lesson
@@ -306,12 +324,12 @@ h3.sub{font-family:var(--font-heading);font-size:24px;line-height:1.15;margin:40
 </head>
 <body>
 
+<div class="front-bar">
+  <p class="brand">Computer U-Teach</p>
+  <h1>Computer repairs, IT work and lessons in Vancouver</h1>
+  <a class="call" href="tel:+16046200531"><span>Call</span> 604-620-0531</a>
+</div>
 <header class="front" id="top">
-  <div class="front-bar">
-    <p class="brand">Computer U-Teach</p>
-    <h1>Computer repairs, IT work and lessons in Vancouver</h1>
-    <a class="call" href="tel:+16046200531"><span>Call</span> 604-620-0531</a>
-  </div>
   <div class="front-main">
   <div class="laptop-stage" id="laptop-stage">
     <p class="fallback"><span>TECH REPAIRS <b>HERE</b></span></p>
@@ -379,6 +397,7 @@ h3.sub{font-family:var(--font-heading);font-size:24px;line-height:1.15;margin:40
         <span class="qty">30 min</span>
         <h4>Free repair booking or consult</h4>
         <p>Not sure what's wrong? Start here. We take a look and tell you what it needs.</p>
+        <p class="or-call">Or call <a href="tel:+16046200531">604-620-0531</a> to ask first.</p>
         <div class="price"><b>Free</b><a class="press small" href="https://signup-u-teach.as.me/">Book free consult</a></div>
       </li>
       <li class="service">
@@ -791,6 +810,6 @@ if ('IntersectionObserver' in window) {
   near.observe(hero);
 } else start();
 </script>
-<script type="module" src="js/chatbot.js?v=16"></script>
+<script type="module" src="js/chatbot.js?v=17"></script>
 </body>
 </html>

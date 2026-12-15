@@ -7,7 +7,7 @@
 
 /* Browsers hold on to script files. Raise this number (and the two ?v= numbers in index.html) whenever
    minifig.js, knowledge.js, chatbot.js or chatbot.css changes, so visitors get the new files. */
-const ASSET_VERSION = '16';
+const ASSET_VERSION = '17';
 const BOT_NAME = 'Tech Staff';                             // the helper's name, chosen by the owner
 const STARTERS = ['Repair prices', 'Book a repair', 'Lessons'];
 const GREETING = `Hi, I'm ${BOT_NAME}, the shop's brick helper. I'm not a person or an AI: I answer from a short list about repairs, prices, lessons and how to reach us.`;
@@ -205,6 +205,10 @@ for (const label of STARTERS) {
   b.addEventListener('click', () => ask(label));
   chips.appendChild(b);
 }
+// A call button beside the topics: it dials, rather than asking Tech Staff.
+const callChip = document.createElement('a');
+callChip.className = 'fig-call'; callChip.href = 'tel:+16046200531'; callChip.textContent = 'Call 604-620-0531';
+chips.appendChild(callChip);
 form.addEventListener('submit', e => { e.preventDefault(); ask(input.value); });
 
 let greeted = false;
